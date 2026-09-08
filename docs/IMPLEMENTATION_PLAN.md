@@ -15,7 +15,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 8 | Signed ingestion, replay protection, deduplication | Validated with PostgreSQL concurrency and Android round-trip |
 | 9A | Reference-aware normalization and lookup | Validated with tenant and collision tests |
 | 9B | Shared verify/reserve/confirm consumption service | Validated; API-key scoped and atomically persisted |
-| 9C | PostgreSQL reservation and consumption race tests | Pending |
+| 9C | PostgreSQL reservation and consumption race tests | Validated with independent database connections |
 | 9 | Deterministic matching, manual review, unmatched | Pending |
 | 10 | Canonical payments, immutable ledger, concurrency | Pending |
 | 11 | Transactional outbox and worker | Pending |
@@ -48,7 +48,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 45 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 46 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -98,4 +98,7 @@ deployment input.
 - Verification: application API keys are hashed, scoped and revocable. Verify uses
   PostgreSQL locks and expiring tokens; confirm persists payment, match, ledger,
   audit, usage and privacy-safe outbox data atomically. Two focused integration
-  tests bring the backend total to 45; race checks are isolated in Phase 9C.
+  tests establish error handling and privacy behavior.
+- Concurrency: simultaneous verification and confirmation calls use independent
+  PostgreSQL sessions. Exactly one reservation and one canonical payment win; the
+  other calls receive deterministic conflict errors. Backend total: 46 tests.
