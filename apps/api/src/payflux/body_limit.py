@@ -20,7 +20,7 @@ class BodyLimit:
                 return
             body.extend(message.get("body", b""))
             if len(body) > self.max_bytes:
-                request_id = str(uuid4())
+                request_id = scope.get("state", {}).get("request_id") or str(uuid4())
                 response = JSONResponse(
                     {
                         "error": {

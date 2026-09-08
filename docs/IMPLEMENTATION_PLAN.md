@@ -4,7 +4,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Local tooling validated; Docker image check included in CI |
+| 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Validated locally and in GitHub CI, including Docker build |
 | 1 | Database, users, organizations, RBAC, applications | Validated, including HTTP tenant isolation |
 | 2 | Authentication, rotating sessions, invitations | Core implemented; recovery/email delivery pending |
 | 3 | Personal receivers, provider capabilities, phone normalization | Validated |
@@ -50,8 +50,8 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 - Python: Ruff, strict mypy, 26 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
-- Docker Compose configuration validated. Local Docker daemon is stopped; image
-  build is included in CI and its result must be checked before claiming validation.
+- Docker Compose configuration validated. Local Docker daemon is stopped; Docker
+  image build passed in GitHub Actions run 34191569393 on commit 7be442c.
 - Auth core: registration/login, hashed refresh rotation/reuse, expiry, logout-all,
   invitations, RBAC and tenant HTTP checks passed. Email recovery is documented in
   authentication.md and remains unavailable until delivery is configured.
@@ -67,6 +67,5 @@ This is a working account/receiver/order API, not a functioning payment processo
 Receivers begin PENDING_DEVICE. Orders begin CREATED. Checkout, device assignment,
 Android, signed ingestion, reservations, actual payment confirmation, ledger,
 outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint can mark
-an order paid. First incomplete infrastructure check is Docker CI; next product
-phase is hosted checkout, followed by device pairing. Email recovery delivery
+an order paid. Next product phase is hosted checkout, followed by device pairing. Email recovery delivery
 remains a public account deployment blocker.

@@ -31,6 +31,17 @@ For database tests, create a separate database whose name ends in `_test`, migra
 it using PAYFLUX_DATABASE_URL, then set PAYFLUX_TEST_DATABASE_URL to the same URL.
 Tests skip database cases when that variable is absent; CI always sets it.
 
+The initial local preview uses PostgreSQL on 127.0.0.1:55432 with data under
+`/private/tmp/trinol-payment-pg`, and an ignored `.env` with generated local keys.
+This temporary cluster is for development only. Restart it if necessary with:
+
+```sh
+/opt/homebrew/opt/postgresql@16/bin/pg_ctl -D /private/tmp/trinol-payment-pg -l /private/tmp/trinol-payment-pg.log -o '-p 55432 -h 127.0.0.1 -k /private/tmp' start
+```
+
+Use the Docker setup above for a portable development database. Do not assume
+temporary-directory contents survive machine cleanup or reboot.
+
 ```sh
 uv run ruff format --check .
 uv run ruff check .
