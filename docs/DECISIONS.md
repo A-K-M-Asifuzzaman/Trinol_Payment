@@ -11,3 +11,12 @@
   implementation belongs to phases 5/13; no fake balances or payment controls.
 - API sessions and payment transactions will be organization-scoped; application
   environment is part of data ownership from the first schema onward.
+- Receivers store Fernet ciphertext and a keyed phone fingerprint; responses expose
+  last4 only. No activation without the upcoming paired-device health flow.
+- Order environment derives from its immutable application. Composite foreign keys
+  prevent attaching an order to an application in a different organization.
+- Order idempotency uses PostgreSQL INSERT ON CONFLICT and a canonical request hash.
+  Caller-supplied payment references are case-normalized and never assumed unique.
+- State transitions into payment confirmation are not exposed by this increment.
+  The future consume service must create the canonical payment/ledger/outbox in the
+  same transaction before applying CONFIRMED.

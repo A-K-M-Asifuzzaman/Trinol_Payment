@@ -1,5 +1,11 @@
 # Trinol Payment — Codex Prompt Guide V2
 
+Implementation has started. See [local setup](docs/development.md),
+[current phase status](docs/IMPLEMENTATION_PLAN.md), and
+[security limitations](docs/security.md). The initial API supports accounts,
+organizations, applications, personal receivers and idempotent orders; payment
+confirmation and the customer-facing UI are not implemented yet.
+
 This package is the full implementation guide for Trinol Payment: a multi-tenant personal-MFS payment-confirmation and reconciliation platform centered on authorized Android device transaction signals.
 
 ## Start here

@@ -2,6 +2,7 @@ import os
 from collections.abc import AsyncIterator
 
 import pytest
+from cryptography.fernet import Fernet
 from httpx import ASGITransport, AsyncClient
 from payflux.config import settings
 from payflux.db import get_db
@@ -33,6 +34,7 @@ async def db() -> AsyncIterator[AsyncSession]:
 @pytest.fixture
 async def client(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[AsyncClient]:
     monkeypatch.setattr(settings, "jwt_secret", SecretStr("test-only-" + "x" * 48))
+    monkeypatch.setattr(settings, "data_encryption_key", SecretStr(Fernet.generate_key().decode()))
 
     async def override() -> AsyncIterator[AsyncSession]:
         yield db

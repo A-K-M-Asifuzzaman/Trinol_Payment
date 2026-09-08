@@ -4,11 +4,11 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Validated locally; Docker image pending daemon access |
+| 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Local tooling validated; Docker image check included in CI |
 | 1 | Database, users, organizations, RBAC, applications | Validated, including HTTP tenant isolation |
 | 2 | Authentication, rotating sessions, invitations | Core implemented; recovery/email delivery pending |
-| 3 | Personal receivers, provider capabilities, phone normalization | Pending |
-| 4 | Orders, idempotency, state transitions | Pending |
+| 3 | Personal receivers, provider capabilities, phone normalization | Validated |
+| 4 | Orders, idempotency, state transitions | Validated; checkout assignment follows in phase 5/6 |
 | 5 | Hosted checkout, sender collection, SSE | Pending |
 | 6 | Device pairing, identity, heartbeat | Pending |
 | 7 | Android Keystore, Room, WorkManager, safe parsers | Pending |
@@ -48,9 +48,25 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 4 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 26 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
-- Docker Compose configuration validated. Image execution has not been tested.
+- Docker Compose configuration validated. Local Docker daemon is stopped; image
+  build is included in CI and its result must be checked before claiming validation.
 - Auth core: registration/login, hashed refresh rotation/reuse, expiry, logout-all,
   invitations, RBAC and tenant HTTP checks passed. Email recovery is documented in
   authentication.md and remains unavailable until delivery is configured.
+- Receiver encryption, normalized deduplication, masked output, test/live filters,
+  strict integer money, metadata bounds, cancellation and terminal states checked.
+- Separate PostgreSQL connections: three simultaneous identical creates return
+  one order and one audit entry; simultaneous refresh rotates once then revokes the
+  family on reuse. All 26 tests passed with no skipped database tests.
+
+## Current boundary / next work
+
+This is a working account/receiver/order API, not a functioning payment processor.
+Receivers begin PENDING_DEVICE. Orders begin CREATED. Checkout, device assignment,
+Android, signed ingestion, reservations, actual payment confirmation, ledger,
+outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint can mark
+an order paid. First incomplete infrastructure check is Docker CI; next product
+phase is hosted checkout, followed by device pairing. Email recovery delivery
+remains a public account deployment blocker.

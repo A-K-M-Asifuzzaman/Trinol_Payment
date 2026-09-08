@@ -19,6 +19,7 @@ services:
     environment:
       PAYFLUX_DATABASE_URL: postgresql+asyncpg://payflux:payflux@db:5432/payflux
       PAYFLUX_JWT_SECRET: ${PAYFLUX_JWT_SECRET:-}
+      PAYFLUX_DATA_ENCRYPTION_KEY: ${PAYFLUX_DATA_ENCRYPTION_KEY:-}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db:

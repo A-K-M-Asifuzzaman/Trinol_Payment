@@ -31,6 +31,7 @@ jobs:
       - run: uv run alembic upgrade head
       - run: uv run alembic check
       - run: uv run pytest
+      - run: docker build -f apps/api/Dockerfile -t trinol-api:ci .
   web:
     runs-on: ubuntu-latest
     steps:
