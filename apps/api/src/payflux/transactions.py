@@ -344,6 +344,10 @@ async def device_event(
     data: ObservationInput, device: Annotated[Device, Depends(authenticate_device)], db: DB
 ) -> dict[str, object]:
     transaction, outcome = await ingest(db, device, data)
+    if outcome == "DETECTED":
+        from payflux.matching import reconcile_transaction
+
+        await reconcile_transaction(db, transaction)
     await db.commit()
     return {"transaction": transaction_output(transaction), "outcome": outcome}
 

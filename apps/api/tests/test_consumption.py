@@ -44,6 +44,13 @@ async def prepared_payment(
     assert (
         await client.post("/api/v1/devices/heartbeat", content=body, headers=headers)
     ).status_code == 200
+    receiver = await db.scalar(
+        select(DeviceReceiver.receiver_id).where(DeviceReceiver.device_id == UUID(device))
+    )
+    event = observation(str(receiver))
+    event["payment_reference"] = "RESERVE-1"
+    transaction_response = await send(client, key, device, event)
+    assert transaction_response.status_code == 200, transaction_response.text
     order_response = await client.post(
         order_path,
         headers={**auth(owner), "Idempotency-Key": str(uuid4())},
@@ -58,13 +65,6 @@ async def prepared_payment(
         json={"provider": "BKASH", "sender": "01812345678"},
     )
     assert sender.status_code == 200, sender.text
-    receiver = await db.scalar(
-        select(DeviceReceiver.receiver_id).where(DeviceReceiver.device_id == UUID(device))
-    )
-    event = observation(str(receiver))
-    event["payment_reference"] = "RESERVE-1"
-    transaction_response = await send(client, key, device, event)
-    assert transaction_response.status_code == 200, transaction_response.text
     secret, key_path = await api_key(client, owner, order_path)
     return owner, secret, key_path, order, transaction_response.json()["transaction"]
 
@@ -104,7 +104,7 @@ async def test_api_key_verify_confirm_atomic_outputs_and_privacy(
     assert saved_order and saved_order.status == "CONFIRMED"
     for model in [Payment, PaymentMatch, OutboxEvent]:
         assert await db.scalar(select(func.count()).select_from(model)) == 1
-    assert await db.scalar(select(func.count()).select_from(LedgerEntry)) == 2
+    assert await db.scalar(select(func.count()).select_from(LedgerEntry)) == 3
     assert await db.scalar(select(func.count()).select_from(UsageEvent)) == 2
     outbox = await db.scalar(select(OutboxEvent))
     assert outbox and "raw" not in str(outbox.payload).lower()

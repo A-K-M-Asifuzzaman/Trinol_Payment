@@ -401,8 +401,13 @@ class Payment(Identity, Base):
         ),
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint("transaction_id"),
-        UniqueConstraint("order_id"),
-        CheckConstraint("status = 'CONFIRMED'"),
+        Index(
+            "uq_confirmed_payment_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("order_id IS NOT NULL AND status = 'CONFIRMED'"),
+        ),
+        CheckConstraint("status IN ('CONFIRMED','REVERSED')"),
     )
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
     application_id: Mapped[UUID] = mapped_column(index=True)
@@ -432,7 +437,7 @@ class PaymentMatch(Identity, Base):
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
     payment_id: Mapped[UUID] = mapped_column(unique=True)
     transaction_id: Mapped[UUID] = mapped_column(unique=True)
-    order_id: Mapped[UUID | None] = mapped_column(unique=True)
+    order_id: Mapped[UUID | None]
     method: Mapped[str] = mapped_column(String(20))
     reason_codes: Mapped[list[str]] = mapped_column(JSONB)
 
@@ -492,3 +497,37 @@ class UsageEvent(Identity, Base):
     event_type: Mapped[str] = mapped_column(String(40))
     quantity: Mapped[int] = mapped_column(default=1)
     resource_id: Mapped[UUID | None]
+
+
+class ReconciliationCase(Identity, Base):
+    __tablename__ = "reconciliation_cases"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
+        ),
+        CheckConstraint("decision IN ('AUTO_MATCH','MANUAL_REVIEW','NO_MATCH','REJECTED')"),
+        CheckConstraint("status IN ('OPEN','RESOLVED')"),
+        CheckConstraint("score BETWEEN 0 AND 100"),
+        UniqueConstraint("transaction_id"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID | None] = mapped_column(index=True)
+    transaction_id: Mapped[UUID] = mapped_column(index=True)
+    order_id: Mapped[UUID | None] = mapped_column(index=True)
+    decision: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(12), default="OPEN", index=True)
+    score: Mapped[int]
+    reason_codes: Mapped[list[str]] = mapped_column(JSONB)
+    conflicts: Mapped[list[str]] = mapped_column(JSONB)
+    candidate_order_ids: Mapped[list[str]] = mapped_column(JSONB)
+    resolved_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    resolution_note: Mapped[str | None] = mapped_column(String(500))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

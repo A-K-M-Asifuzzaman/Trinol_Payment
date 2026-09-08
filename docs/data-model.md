@@ -25,5 +25,10 @@ ledger, audit, usage and normalized outbox rows share the same database transact
 Append-only database enforcement arrives with the ledger hardening phase; current
 audit and ledger storage must not be described as tamper-proof.
 
+Reconciliation cases provide one durable decision record per canonical transaction,
+including reason codes, conflicts, candidate orders, operator notes and resolution.
+Payments retain unique transaction ownership. A partial unique index permits only
+one currently confirmed payment per order while preserving reversed payment history.
+
 Migrations are explicit Alembic revisions. Never replace them with create_all in
 production. Reversible migration tests run only against an isolated database.

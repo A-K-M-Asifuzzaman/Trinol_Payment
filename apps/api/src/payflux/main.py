@@ -21,6 +21,7 @@ from payflux.config import settings
 from payflux.consumption import router as consumption_router
 from payflux.db import engine
 from payflux.devices import router as device_router
+from payflux.matching import router as matching_router
 from payflux.orders import router as order_router
 from payflux.organizations import router as organization_router
 from payflux.receivers import router as receiver_router
@@ -47,6 +48,7 @@ app.include_router(checkout_router)
 app.include_router(device_router)
 app.include_router(transaction_router)
 app.include_router(consumption_router)
+app.include_router(matching_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,

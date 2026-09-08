@@ -20,6 +20,7 @@ from payflux.models import (
     OutboxEvent,
     Payment,
     PaymentMatch,
+    ReconciliationCase,
     TransactionReservation,
     UsageEvent,
     now,
@@ -94,6 +95,47 @@ async def expire_reservation(
     return reservation
 
 
+async def reserve_transaction(
+    db: AsyncSession,
+    organization_id: UUID,
+    application_id: UUID,
+    transaction_id: UUID,
+    request_id: str,
+    *,
+    allow_review: bool = False,
+) -> tuple[TransactionReservation, str, IncomingTransaction]:
+    transaction = await db.scalar(
+        select(IncomingTransaction)
+        .where(
+            IncomingTransaction.id == transaction_id,
+            IncomingTransaction.organization_id == organization_id,
+        )
+        .with_for_update()
+    )
+    if transaction is None:
+        raise HTTPException(404, "TRANSACTION_NOT_FOUND")
+    active = await expire_reservation(db, transaction)
+    if transaction.status == "CONSUMED":
+        raise HTTPException(409, "TRANSACTION_ALREADY_CONSUMED")
+    if active or transaction.status == "RESERVED":
+        raise HTTPException(409, "TRANSACTION_RESERVED")
+    if transaction.status != "AVAILABLE" and not (allow_review and transaction.status == "REVIEW"):
+        raise HTTPException(409, "TRANSACTION_NOT_AVAILABLE")
+    token = secrets.token_urlsafe(48)
+    reservation = TransactionReservation(
+        organization_id=organization_id,
+        application_id=application_id,
+        transaction_id=transaction.id,
+        token_hash=digest(token),
+        expires_at=now() + timedelta(seconds=settings.reservation_ttl_seconds),
+        request_id=request_id,
+    )
+    transaction.status = "RESERVED"
+    db.add(reservation)
+    await db.flush()
+    return reservation, token, transaction
+
+
 @router.post("/verify", response_model=VerificationOutput, status_code=201)
 async def verify_transaction(
     data: TransactionLookup, request: Request, key: ApiKeyActor, db: DB
@@ -101,35 +143,15 @@ async def verify_transaction(
     require_scope(key, "transactions.read")
     environment = await app_environment(db, key)
     found = await lookup_transaction(db, key.organization_id, environment, data)
-    transaction = await db.scalar(
-        select(IncomingTransaction)
-        .where(
-            IncomingTransaction.id == found.id,
-            IncomingTransaction.organization_id == key.organization_id,
-        )
-        .with_for_update()
+    reservation, token, transaction = await reserve_transaction(
+        db,
+        key.organization_id,
+        key.application_id,
+        found.id,
+        request.state.request_id,
     )
-    assert transaction
-    active = await expire_reservation(db, transaction)
-    if transaction.status == "CONSUMED":
-        raise HTTPException(409, "TRANSACTION_ALREADY_CONSUMED")
-    if active or transaction.status == "RESERVED":
-        raise HTTPException(409, "TRANSACTION_RESERVED")
-    if transaction.status != "AVAILABLE":
-        raise HTTPException(409, "TRANSACTION_NOT_AVAILABLE")
-    token = secrets.token_urlsafe(48)
-    reservation = TransactionReservation(
-        organization_id=key.organization_id,
-        application_id=key.application_id,
-        transaction_id=transaction.id,
-        token_hash=digest(token),
-        expires_at=now() + timedelta(seconds=settings.reservation_ttl_seconds),
-        request_id=request.state.request_id,
-    )
-    transaction.status = "RESERVED"
     db.add_all(
         [
-            reservation,
             UsageEvent(
                 organization_id=key.organization_id,
                 application_id=key.application_id,
@@ -154,9 +176,12 @@ async def verify_transaction(
 
 async def consume_transaction(
     db: AsyncSession,
-    key: ApiKey,
+    organization_id: UUID,
+    application_id: UUID,
     data: ConfirmInput,
     method: str = "API_CONFIRM",
+    *,
+    allow_order_mismatch: bool = False,
 ) -> Payment:
     reservation_hint = await db.scalar(
         select(TransactionReservation).where(TransactionReservation.id == data.reservation_id)
@@ -167,7 +192,7 @@ async def consume_transaction(
         select(IncomingTransaction)
         .where(
             IncomingTransaction.id == reservation_hint.transaction_id,
-            IncomingTransaction.organization_id == key.organization_id,
+            IncomingTransaction.organization_id == organization_id,
         )
         .with_for_update()
     )
@@ -179,8 +204,8 @@ async def consume_transaction(
     if (
         transaction is None
         or reservation is None
-        or reservation.organization_id != key.organization_id
-        or reservation.application_id != key.application_id
+        or reservation.organization_id != organization_id
+        or reservation.application_id != application_id
         or reservation.transaction_id != data.transaction_id
         or reservation.token_hash != digest(data.reservation_token)
     ):
@@ -205,8 +230,8 @@ async def consume_transaction(
             select(Order)
             .where(
                 Order.id == data.order_id,
-                Order.organization_id == key.organization_id,
-                Order.application_id == key.application_id,
+                Order.organization_id == organization_id,
+                Order.application_id == application_id,
             )
             .with_for_update()
         )
@@ -214,9 +239,14 @@ async def consume_transaction(
             raise HTTPException(404, "ORDER_NOT_FOUND")
         if order.status == "CONFIRMED":
             raise HTTPException(409, "ORDER_ALREADY_CONFIRMED")
-        if order.expires_at <= now():
+        if order.expires_at <= now() and method != "MANUAL_MATCH":
             raise HTTPException(409, "ORDER_EXPIRED")
-        if order.status != "AWAITING_PAYMENT":
+        allowed_states = (
+            {"AWAITING_PAYMENT", "VERIFYING", "MANUAL_REVIEW"}
+            if method != "API_CONFIRM"
+            else {"AWAITING_PAYMENT"}
+        )
+        if order.status not in allowed_states:
             raise HTTPException(409, "ORDER_STATE_CONFLICT")
         if (
             order.amount_minor != transaction.amount_minor
@@ -226,12 +256,12 @@ async def consume_transaction(
             or (
                 order.payment_reference and order.payment_reference != transaction.payment_reference
             )
-        ):
+        ) and not allow_order_mismatch:
             raise HTTPException(409, "TRANSACTION_ORDER_MISMATCH")
     payment = Payment(
         id=uuid4(),
-        organization_id=key.organization_id,
-        application_id=key.application_id,
+        organization_id=organization_id,
+        application_id=application_id,
         transaction_id=transaction.id,
         order_id=order.id if order else None,
         amount_minor=transaction.amount_minor,
@@ -245,15 +275,19 @@ async def consume_transaction(
     db.add_all(
         [
             PaymentMatch(
-                organization_id=key.organization_id,
+                organization_id=organization_id,
                 payment_id=payment.id,
                 transaction_id=transaction.id,
                 order_id=order.id if order else None,
                 method=method,
-                reason_codes=["RESERVATION_VALID", "EXACT_AMOUNT"],
+                reason_codes=(
+                    ["MANUAL_REVIEW_APPROVED"]
+                    if method == "MANUAL_MATCH"
+                    else ["RESERVATION_VALID", "EXACT_AMOUNT"]
+                ),
             ),
             LedgerEntry(
-                organization_id=key.organization_id,
+                organization_id=organization_id,
                 payment_id=payment.id,
                 order_id=order.id if order else None,
                 transaction_id=transaction.id,
@@ -265,8 +299,8 @@ async def consume_transaction(
             ),
             OutboxEvent(
                 id=event_id,
-                organization_id=key.organization_id,
-                application_id=key.application_id,
+                organization_id=organization_id,
+                application_id=application_id,
                 event_type="payment.confirmed",
                 aggregate_type="payment",
                 aggregate_id=payment.id,
@@ -292,13 +326,13 @@ async def consume_transaction(
                 },
             ),
             UsageEvent(
-                organization_id=key.organization_id,
-                application_id=key.application_id,
+                organization_id=organization_id,
+                application_id=application_id,
                 event_type="transaction.consumed",
                 resource_id=transaction.id,
             ),
             AuditLog(
-                organization_id=key.organization_id,
+                organization_id=organization_id,
                 action="payment.confirmed",
                 resource_id=payment.id,
             ),
@@ -309,6 +343,29 @@ async def consume_transaction(
     reservation.confirmed_at = now()
     if order:
         order.status = "CONFIRMED"
+    case = await db.scalar(
+        select(ReconciliationCase).where(
+            ReconciliationCase.transaction_id == transaction.id,
+            ReconciliationCase.status == "OPEN",
+        )
+    )
+    if case:
+        case.application_id = application_id
+        case.order_id = order.id if order else None
+        case.status = "RESOLVED"
+        case.reason_codes = case.reason_codes + [f"{method}_CONFIRMED"]
+        case.resolved_at = now()
+    if method == "MANUAL_MATCH":
+        db.add(
+            LedgerEntry(
+                organization_id=organization_id,
+                payment_id=payment.id,
+                order_id=order.id if order else None,
+                transaction_id=transaction.id,
+                entry_type="MANUAL_MATCH",
+                payload={},
+            )
+        )
     await db.flush()
     return payment
 
@@ -316,6 +373,6 @@ async def consume_transaction(
 @router.post("/confirm", response_model=PaymentOutput)
 async def confirm_transaction(data: ConfirmInput, key: ApiKeyActor, db: DB) -> Payment:
     require_scope(key, "orders.write")
-    payment = await consume_transaction(db, key, data)
+    payment = await consume_transaction(db, key.organization_id, key.application_id, data)
     await db.commit()
     return payment

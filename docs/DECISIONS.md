@@ -70,3 +70,11 @@ unique index for one active reservation. Confirmation routes through one shared
 consume function and flushes the payment before dependent ledger rows so every
 payment-side effect commits in the same transaction. Outbox payloads are normalized
 and contain masked sender data rather than encrypted or raw device observations.
+
+Automatic matching is a strict evidence filter rather than a score threshold. One
+eligible order must match organization, environment, receiver, amount, sender,
+provider, reference constraints and time window. Every other legitimate outcome is
+stored as an explainable reconciliation case. Manual approval may resolve amount or
+sender contradictions but never tenant, environment, receiver, single-transaction,
+or single-current-payment invariants. Reversal preserves payment and ledger history,
+rejects the used transaction, and releases only the order for another payment.
