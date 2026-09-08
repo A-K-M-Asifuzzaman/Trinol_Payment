@@ -27,12 +27,22 @@ Auth rate limits use PostgreSQL atomic counters (20 attempts per direct peer per
 minute). Configure trusted reverse proxies before enabling forwarded IP handling.
 All bodies are bounded at 64 KiB; invalid values are not echoed in errors.
 
-## Email verification and password reset architecture
+## Email verification and password reset
 
-Email delivery is not configured in this initial build. Password reset and verified
-email claims are deliberately unavailable. The next recovery increment must add
-purpose-bound, hashed, expiring, single-use user-action tokens, encrypted delivery
-outbox content, a configured email worker, generic non-enumerating request responses,
-and atomic password update/session revocation on reset. No debug token may appear
-in ordinary API responses or logs. This remains a deployment blocker for public
-self-service accounts, recorded in the implementation plan.
+POST `/api/v1/auth/reset/request` or `/verify/request` with an email address.
+Both return the same 202 response for eligible, missing and recently requested
+accounts. Requests are rate limited, with a two-minute per-account cooldown.
+The worker emails a code; it never appears in an ordinary API response or log.
+POST `/reset/confirm` with token/password, or `/verify/confirm` with token.
+Codes are purpose-bound, hashed, single-use and expire after 30 minutes.
+Reset revokes all sessions and outstanding reset codes atomically. Login, refresh,
+reset and session revocation serialize on the user row. `/me` reports email_verified.
+
+Run `python -m payflux.email_worker` with the SMTP settings in `.env.example`.
+The transactional email queue encrypts destination and content with the data key.
+Workers use PostgreSQL SKIP LOCKED and bounded SMTP timeouts, retry transient
+failures with backoff, discard expired/used actions, and erase delivered content.
+Delivery is at least once: a crash after SMTP acceptance may resend the same code;
+the code remains consumable once. STARTTLS with certificate validation is required
+except for a localhost mail sink. No external email was sent during validation.
+A real SMTP service and its sender-domain configuration remain deployment inputs.

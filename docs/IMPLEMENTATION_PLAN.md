@@ -6,7 +6,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 |---|---|---|
 | 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Validated locally and in GitHub CI, including Docker build |
 | 1 | Database, users, organizations, RBAC, applications | Validated, including HTTP tenant isolation |
-| 2 | Authentication, rotating sessions, invitations | Core implemented; recovery/email delivery pending |
+| 2 | Authentication, rotating sessions, invitations | Implemented; recovery, verification and encrypted SMTP jobs validated |
 | 3 | Personal receivers, provider capabilities, phone normalization | Validated |
 | 4 | Orders, idempotency, state transitions | Validated; checkout assignment follows in phase 5/6 |
 | 5 | Hosted checkout, sender collection, SSE | Implemented and validated for test checkout; live gated |
@@ -48,7 +48,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 35 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 38 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -76,5 +76,8 @@ Live checkout returns FEATURE_DISABLED until payment confirmation is implemented
 Android, signed transaction ingestion, reservations, actual payment confirmation,
 ledger, outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint
 can mark an order paid. Next product phase is the Android companion with safe
-parsers/offline queue, then signed transaction ingestion. Email recovery delivery
-remains a public account deployment blocker.
+parsers/offline queue, then signed transaction ingestion. Recovery and verification are implemented; production SMTP configuration remains
+a deployment input.
+
+- Recovery increment: reset/verification purpose binding, expiry, replay, password
+  whitespace, session revocation, encrypted queue, retry and payload erasure checked.

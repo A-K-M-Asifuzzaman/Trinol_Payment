@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     device_online_seconds: int = Field(default=120, ge=30, le=600)
     public_api_url: str = "http://localhost:8000"
     public_web_url: str = "http://localhost:3000"
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str = "noreply@example.com"
+    smtp_starttls: bool = True
 
 
 settings = Settings()

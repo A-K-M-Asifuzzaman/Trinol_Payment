@@ -22,6 +22,7 @@ from payflux.devices import router as device_router
 from payflux.orders import router as order_router
 from payflux.organizations import router as organization_router
 from payflux.receivers import router as receiver_router
+from payflux.recovery import router as recovery_router
 
 log = structlog.get_logger()
 
@@ -34,6 +35,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Trinol Payment", version="0.1.0", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(recovery_router)
 app.include_router(organization_router)
 app.include_router(receiver_router)
 app.include_router(order_router)

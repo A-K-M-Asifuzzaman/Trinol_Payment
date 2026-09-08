@@ -30,3 +30,10 @@
   dependencies were added before they are needed by dashboard work.
 - Live checkout remains hard-disabled until actual transaction consumption ships;
   the local simulator is explicitly a test-only heartbeat source.
+
+## Account recovery
+
+Reuse Fernet encryption and PostgreSQL for purpose-bound recovery codes and email
+jobs. SMTP uses Python stdlib with STARTTLS; production credentials stay external.
+Email a code rather than embedding credentials in request URLs. Serialize login
+with reset on the user row to prevent issuing a fresh session for an old password.

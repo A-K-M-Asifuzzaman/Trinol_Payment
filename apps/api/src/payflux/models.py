@@ -30,6 +30,26 @@ class User(Identity, Base):
     __tablename__ = "users"
     email: Mapped[str] = mapped_column(String(320), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserAction(Identity, Base):
+    __tablename__ = "user_actions"
+    __table_args__ = (CheckConstraint("purpose IN ('reset','verify')"),)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    purpose: Mapped[str] = mapped_column(String(10))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class EmailJob(Identity, Base):
+    __tablename__ = "email_jobs"
+    action_id: Mapped[UUID] = mapped_column(ForeignKey("user_actions.id"), unique=True)
+    payload_encrypted: Mapped[str | None]
+    attempts: Mapped[int] = mapped_column(default=0)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Organization(Identity, Base):

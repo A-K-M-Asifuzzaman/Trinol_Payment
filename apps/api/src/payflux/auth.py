@@ -156,7 +156,7 @@ async def register(data: Registration, db: DB) -> TokenPair:
 
 @router.post("/login", response_model=TokenPair, dependencies=[Depends(auth_limit)])
 async def login(data: Credentials, db: DB) -> TokenPair:
-    user = await db.scalar(select(User).where(User.email == str(data.email)))
+    user = await db.scalar(select(User).where(User.email == str(data.email)).with_for_update())
     valid = False
     try:
         valid = await run_in_threadpool(
@@ -240,6 +240,7 @@ async def me(user: Actor, db: DB) -> dict[str, object]:
     return {
         "id": user.id,
         "email": user.email,
+        "email_verified": user.email_verified_at is not None,
         "organizations": [{"id": org.id, "name": org.name, "role": role} for org, role in rows],
     }
 
