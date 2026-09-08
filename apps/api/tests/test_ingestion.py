@@ -271,3 +271,75 @@ async def test_missing_id_fallback_keeps_ambiguous_observations(
     assert other.json()["transaction"]["id"] != result.json()["transaction"]["id"]
     assert "POSSIBLE_DUPLICATE" in other.json()["transaction"]["reason_codes"]
     assert other.json()["transaction"]["status"] == "REVIEW"
+
+
+async def test_reference_lookup_is_scoped_and_rejects_ambiguity(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    owner, org, key, device, order_path, _ = await setup(client)
+    receiver = await db.scalar(
+        select(DeviceReceiver.receiver_id).where(DeviceReceiver.device_id == UUID(device))
+    )
+    first = observation(str(receiver))
+    first["payment_reference"] = "SHARED-REF"
+    created = await send(client, key, device, first)
+    assert created.status_code == 200
+    second = observation(str(receiver))
+    second["payment_reference"] = "SHARED-REF"
+    second["sender"] = "01912345678"
+    assert (await send(client, key, device, second)).status_code == 200
+    lookup_path = order_path.removesuffix("/orders") + "/transactions/lookup"
+    ambiguous = await client.post(
+        lookup_path,
+        headers=auth(owner),
+        json={"payment_reference": "shared-ref", "expected_amount_minor": 50000},
+    )
+    assert ambiguous.status_code == 409
+    assert ambiguous.json()["error"]["code"] == "TRANSACTION_AMBIGUOUS"
+    resolved = await client.post(
+        lookup_path,
+        headers=auth(owner),
+        json={
+            "payment_reference": "shared-ref",
+            "expected_amount_minor": 50000,
+            "expected_sender": "01812345678",
+            "provider": "BKASH",
+            "receiver_id": str(receiver),
+        },
+    )
+    assert resolved.status_code == 200
+    assert resolved.json()["id"] == created.json()["transaction"]["id"]
+    assert "01812345678" not in resolved.text
+    by_provider_id = await client.post(
+        lookup_path,
+        headers=auth(owner),
+        json={
+            "provider_transaction_id": first["provider_transaction_id"].lower(),
+            "expected_amount_minor": 50000,
+        },
+    )
+    assert by_provider_id.status_code == 200
+    mismatch = await client.post(
+        lookup_path,
+        headers=auth(owner),
+        json={"transaction_id": resolved.json()["id"], "expected_amount_minor": 1},
+    )
+    assert mismatch.status_code == 409
+    assert mismatch.json()["error"]["code"] == "AMOUNT_MISMATCH"
+    invalid = await client.post(
+        lookup_path,
+        headers=auth(owner),
+        json={
+            "transaction_id": resolved.json()["id"],
+            "payment_reference": "SHARED-REF",
+            "expected_amount_minor": 50000,
+        },
+    )
+    assert invalid.status_code == 422
+    other, _, _, _, other_path, _ = await setup(client)
+    hidden = await client.post(
+        other_path.removesuffix("/orders") + "/transactions/lookup",
+        headers=auth(other),
+        json={"transaction_id": resolved.json()["id"], "expected_amount_minor": 50000},
+    )
+    assert hidden.status_code == 404

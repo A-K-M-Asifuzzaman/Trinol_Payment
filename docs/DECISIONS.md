@@ -58,3 +58,8 @@ as separate REVIEW records when amount/sender/time fingerprints collide; weak
 evidence never merges money. Encrypted observations support audit, while list/detail
 APIs expose only masked sender data. Live ingestion stays gated until authorized
 provider parsing has physical-device validation.
+
+Reference lookup remains a shared read-only domain function in 9A. It requires one
+strong selector and expected amount, and applies optional provider/receiver/sender
+evidence before deciding uniqueness. Application environment and organization scope
+are mandatory. Reservation and consumption will call the same function in 9B.

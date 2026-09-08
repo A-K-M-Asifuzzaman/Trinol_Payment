@@ -23,5 +23,16 @@ than changing financial facts.
 Missing provider IDs, uncertain parsers/confidence, future or late times and disabled
 receivers enter REVIEW with explicit reason codes. Similar observations without a
 strong ID remain separate and get `POSSIBLE_DUPLICATE`; they are never merged using
-amount alone. The next phase owns reference lookup, reservations and the only path
-from AVAILABLE to CONSUMED.
+amount alone. The next phase owns reservations and the only path from AVAILABLE to
+CONSUMED.
+
+## Reference-aware lookup
+
+Authorized users can POST to
+`/api/v1/organizations/{organization_id}/applications/{application_id}/transactions/lookup`
+with exactly one of canonical `transaction_id`, `provider_transaction_id`, or
+`payment_reference`, plus the expected amount. Provider, receiver and expected
+sender are optional narrowing evidence. Lookup is scoped to the organization and
+the application's test/live environment. References are normalized to uppercase
+but never assumed unique. Multiple matching rows return `TRANSACTION_AMBIGUOUS`;
+wrong amounts return `AMOUNT_MISMATCH`; masked output follows the transaction API.

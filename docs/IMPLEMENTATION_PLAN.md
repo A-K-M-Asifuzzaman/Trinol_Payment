@@ -13,7 +13,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 6 | Device pairing, identity, heartbeat | Implemented and validated through signed simulator |
 | 7 | Android Keystore, Room, WorkManager, safe parsers | Validated: APK build, lint, 3 unit tests, Keystore/Room emulator test |
 | 8 | Signed ingestion, replay protection, deduplication | Validated with PostgreSQL concurrency and Android round-trip |
-| 9A | Reference-aware normalization and lookup | Pending |
+| 9A | Reference-aware normalization and lookup | Validated with tenant and collision tests |
 | 9B | Shared verify/reserve/confirm consumption service | Pending |
 | 9C | PostgreSQL reservation and consumption race tests | Pending |
 | 9 | Deterministic matching, manual review, unmatched | Pending |
@@ -48,7 +48,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 42 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 43 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -89,3 +89,6 @@ reservation/consumption. Production SMTP configuration remains a deployment inpu
   idempotency, two-device concurrency, provider/source deduplication, conflicting
   evidence, weak-fingerprint ambiguity, live gating, tenant isolation and masked
   API output validated. Four ingestion tests bring the backend total to 42.
+- Reference lookup: canonical/provider IDs and normalized references are scoped by
+  organization and application environment. Optional provider, receiver and sender
+  evidence resolves collisions; unresolved collisions return TRANSACTION_AMBIGUOUS.

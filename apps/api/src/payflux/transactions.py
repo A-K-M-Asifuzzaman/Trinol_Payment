@@ -26,6 +26,7 @@ from payflux.permissions import require_capability
 from payflux.privacy import encrypt, phone_fingerprint
 from payflux.providers import Provider, normalize_phone
 from payflux.schemas import Input
+from payflux.tenancy import application as scoped_application
 from payflux.tenancy import membership
 
 router = APIRouter(prefix="/api/v1", tags=["Transactions"])
@@ -78,6 +79,30 @@ class TransactionOutput(Input):
     reason_codes: list[str]
 
 
+class TransactionLookup(Input):
+    transaction_id: UUID | None = None
+    provider_transaction_id: str | None = Field(
+        default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+$"
+    )
+    payment_reference: str | None = Field(
+        default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9-]+$"
+    )
+    expected_amount_minor: int = Field(strict=True, gt=0, le=1000000000000)
+    provider: Provider | None = None
+    receiver_id: UUID | None = None
+    expected_sender: str | None = Field(default=None, max_length=32)
+
+    @field_validator("provider_transaction_id", "payment_reference")
+    @classmethod
+    def normalize_lookup(cls, value: str | None) -> str | None:
+        return value.upper() if value else None
+
+    @field_validator("expected_sender")
+    @classmethod
+    def normalize_sender(cls, value: str | None) -> str | None:
+        return normalize_phone(value) if value else None
+
+
 def transaction_output(row: IncomingTransaction) -> TransactionOutput:
     return TransactionOutput(
         id=row.id,
@@ -95,6 +120,46 @@ def transaction_output(row: IncomingTransaction) -> TransactionOutput:
         status=row.status,
         reason_codes=row.reason_codes,
     )
+
+
+async def lookup_transaction(
+    db: AsyncSession, organization_id: UUID, environment: str, data: TransactionLookup
+) -> IncomingTransaction:
+    selectors = [
+        data.transaction_id is not None,
+        data.provider_transaction_id is not None,
+        data.payment_reference is not None,
+    ]
+    if sum(selectors) != 1:
+        raise HTTPException(422, "TRANSACTION_SELECTOR_INVALID")
+    query = select(IncomingTransaction).where(
+        IncomingTransaction.organization_id == organization_id,
+        IncomingTransaction.environment == environment,
+    )
+    if data.transaction_id:
+        query = query.where(IncomingTransaction.id == data.transaction_id)
+    elif data.provider_transaction_id:
+        query = query.where(
+            IncomingTransaction.provider_transaction_id == data.provider_transaction_id
+        )
+    else:
+        query = query.where(IncomingTransaction.payment_reference == data.payment_reference)
+    if data.provider:
+        query = query.where(IncomingTransaction.provider == data.provider)
+    if data.receiver_id:
+        query = query.where(IncomingTransaction.receiver_id == data.receiver_id)
+    if data.expected_sender:
+        query = query.where(
+            IncomingTransaction.sender_hash == phone_fingerprint(data.expected_sender)
+        )
+    rows = list(await db.scalars(query.order_by(IncomingTransaction.created_at).limit(2)))
+    if not rows:
+        raise HTTPException(404, "TRANSACTION_NOT_FOUND")
+    if len(rows) > 1:
+        raise HTTPException(409, "TRANSACTION_AMBIGUOUS")
+    if rows[0].amount_minor != data.expected_amount_minor:
+        raise HTTPException(409, "AMOUNT_MISMATCH")
+    return rows[0]
 
 
 async def ingest(
@@ -296,6 +361,23 @@ async def transactions(
         .limit(limit)
     )
     return [transaction_output(row) for row in rows]
+
+
+@router.post(
+    "/organizations/{organization_id}/applications/{application_id}/transactions/lookup",
+    response_model=TransactionOutput,
+)
+async def lookup(
+    organization_id: UUID,
+    application_id: UUID,
+    data: TransactionLookup,
+    user: Actor,
+    db: DB,
+) -> TransactionOutput:
+    member = await membership(db, user.id, organization_id)
+    require_capability(member.role, "payments.read")
+    app = await scoped_application(db, member, application_id)
+    return transaction_output(await lookup_transaction(db, organization_id, app.environment, data))
 
 
 @router.get(
