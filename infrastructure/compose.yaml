@@ -18,6 +18,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       PAYFLUX_DATABASE_URL: postgresql+asyncpg://payflux:payflux@db:5432/payflux
+      PAYFLUX_JWT_SECRET: ${PAYFLUX_JWT_SECRET:-}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db:

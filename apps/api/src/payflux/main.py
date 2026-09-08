@@ -13,8 +13,11 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
+from payflux.auth import router as auth_router
+from payflux.body_limit import BodyLimit
 from payflux.config import settings
 from payflux.db import engine
+from payflux.organizations import router as organization_router
 
 log = structlog.get_logger()
 
@@ -26,6 +29,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Trinol Payment", version="0.1.0", lifespan=lifespan)
+app.include_router(auth_router)
+app.include_router(organization_router)
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

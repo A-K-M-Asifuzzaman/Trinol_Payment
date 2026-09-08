@@ -5,8 +5,8 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | Phase | Deliverable | Status |
 |---|---|---|
 | 0 | Monorepo, API/web tooling, PostgreSQL, Docker, CI | Validated locally; Docker image pending daemon access |
-| 1 | Database, users, organizations, RBAC, applications | Schema and service checks passed; HTTP integration in phase 2 |
-| 2 | Authentication, rotating sessions, invitations | Pending |
+| 1 | Database, users, organizations, RBAC, applications | Validated, including HTTP tenant isolation |
+| 2 | Authentication, rotating sessions, invitations | Core implemented; recovery/email delivery pending |
 | 3 | Personal receivers, provider capabilities, phone normalization | Pending |
 | 4 | Orders, idempotency, state transitions | Pending |
 | 5 | Hosted checkout, sender collection, SSE | Pending |
@@ -51,3 +51,6 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 - Python: Ruff, strict mypy, 4 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Image execution has not been tested.
+- Auth core: registration/login, hashed refresh rotation/reuse, expiry, logout-all,
+  invitations, RBAC and tenant HTTP checks passed. Email recovery is documented in
+  authentication.md and remains unavailable until delivery is configured.

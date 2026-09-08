@@ -11,3 +11,6 @@ async def test_health_and_safe_errors() -> None:
         assert missing.status_code == 404
         assert missing.json()["error"]["request_id"] == missing.headers["X-Request-ID"]
         assert "never-echo" not in missing.text
+        large = await client.post("/api/v1/auth/login", content=b"x" * 65537)
+        assert large.status_code == 413
+        assert large.json()["error"]["code"] == "BODY_TOO_LARGE"
