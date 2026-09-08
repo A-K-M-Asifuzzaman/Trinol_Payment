@@ -259,3 +259,74 @@ class CheckoutSession(Identity, Base):
     order_id: Mapped[UUID] = mapped_column(index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class IncomingTransaction(Identity, Base):
+    __tablename__ = "incoming_transactions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "receiver_id"],
+            ["receiver_accounts.organization_id", "receiver_accounts.id"],
+        ),
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("organization_id", "environment", "provider", "provider_transaction_id"),
+        UniqueConstraint("organization_id", "receiver_id", "source_hash"),
+        CheckConstraint("amount_minor > 0 AND amount_minor <= 1000000000000"),
+        CheckConstraint("currency = 'BDT'"),
+        CheckConstraint("environment IN ('test','live')"),
+        CheckConstraint("source IN ('DEVICE_EVENT','SIMULATOR')"),
+        CheckConstraint("status IN ('AVAILABLE','RESERVED','CONSUMED','REVIEW','REJECTED')"),
+        CheckConstraint("confidence BETWEEN 0 AND 100"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    receiver_id: Mapped[UUID] = mapped_column(index=True)
+    environment: Mapped[str] = mapped_column(String(4))
+    provider: Mapped[str] = mapped_column(String(10))
+    sender_encrypted: Mapped[str] = mapped_column(String(255))
+    sender_hash: Mapped[str] = mapped_column(String(64))
+    sender_last4: Mapped[str] = mapped_column(String(4))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3), default="BDT")
+    provider_transaction_id: Mapped[str | None] = mapped_column(String(64))
+    payment_reference: Mapped[str | None] = mapped_column(String(64), index=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    source: Mapped[str] = mapped_column(String(20))
+    source_hash: Mapped[str] = mapped_column(String(64))
+    parser_version: Mapped[str] = mapped_column(String(40))
+    confidence: Mapped[int]
+    status: Mapped[str] = mapped_column(String(12), default="AVAILABLE")
+    reason_codes: Mapped[list[str]] = mapped_column(JSONB, default=list)
+
+
+class TransactionObservation(Identity, Base):
+    __tablename__ = "transaction_observations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "device_id"], ["devices.organization_id", "devices.id"]
+        ),
+        UniqueConstraint("device_id", "event_id"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    transaction_id: Mapped[UUID] = mapped_column(index=True)
+    device_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    request_hash: Mapped[str] = mapped_column(String(64))
+    normalized_encrypted: Mapped[str]
+    outcome: Mapped[str] = mapped_column(String(24))
+
+
+class RiskEvent(Identity, Base):
+    __tablename__ = "risk_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    transaction_id: Mapped[UUID] = mapped_column(index=True)
+    code: Mapped[str] = mapped_column(String(40))

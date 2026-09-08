@@ -46,3 +46,15 @@ Google code scanner provides optional QR capture; manual pairing needs no scanne
 Provider parsing is explicitly test-fixture-only pending authorized samples; never
 invent support for real provider messages. Foreground health refresh is lifecycle
 bound; Android periodic work cannot guarantee sub-minute background availability.
+
+## Signed transaction ingestion
+
+Serialize ingestion per organization with a PostgreSQL row lock, then use database
+uniqueness for provider IDs, source hashes and device event IDs. Move to provider
+identity advisory locks when one tenant's ingestion throughput makes the organization
+lock measurable. Conflicting duplicate evidence moves the canonical transaction to
+REVIEW and creates a risk event. Observations without a provider transaction ID stay
+as separate REVIEW records when amount/sender/time fingerprints collide; weak
+evidence never merges money. Encrypted observations support audit, while list/detail
+APIs expose only masked sender data. Live ingestion stays gated until authorized
+provider parsing has physical-device validation.

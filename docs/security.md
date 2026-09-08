@@ -8,11 +8,12 @@ strict integer amounts, idempotency uniqueness, metadata/body size limits, safe
 error envelopes, no request-body/secret logs, CORS allowlist and response headers.
 
 Checkout/device additions implement scoped HttpOnly checkout cookies, mutation
-origin checks, signed P-256 pairing/heartbeats, nonce replay rejection, expiry,
-revocation and device-health-based receiver routing. Live checkout remains disabled.
+origin checks, signed P-256 pairing/heartbeats/events, nonce replay rejection,
+expiry, revocation, device-health routing, canonical deduplication and encrypted
+observation retention. Live checkout and live ingestion remain disabled.
 
-Production remains blocked on the later phases: production SMTP configuration, dashboard
-session integration, signed transaction ingestion, transaction consumption,
+Production remains blocked on the later phases: production SMTP configuration,
+dashboard session integration, transaction consumption,
 ledger/outbox, webhooks, API keys, broader rate limiting, encryption key rotation,
 operational backups, load validation and deployment hardening. Do not use this
 initial increment for live payment confirmation.
