@@ -129,6 +129,11 @@ class Order(Identity, Base):
             ["organization_id", "application_id"],
             ["applications.organization_id", "applications.id"],
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "receiver_id"],
+            ["receiver_accounts.organization_id", "receiver_accounts.id"],
+            name="orders_organization_id_receiver_id_fkey",
+        ),
         UniqueConstraint("organization_id", "id"),
         UniqueConstraint("application_id", "idempotency_key"),
         CheckConstraint("amount_minor > 0 AND amount_minor <= 1000000000000"),
@@ -155,3 +160,82 @@ class Order(Identity, Base):
     status: Mapped[str] = mapped_column(String(24), default="CREATED")
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     safe_metadata: Mapped[dict[str, JsonValue]] = mapped_column(JSONB, default=dict)
+    receiver_id: Mapped[UUID | None] = mapped_column(index=True)
+    sender_encrypted: Mapped[str | None] = mapped_column(String(255))
+    sender_hash: Mapped[str | None] = mapped_column(String(64))
+
+
+class Device(Identity, Base):
+    __tablename__ = "devices"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "id"),
+        CheckConstraint("status IN ('ACTIVE','REVOKED')"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    installation_id: Mapped[UUID] = mapped_column(unique=True)
+    device_uuid: Mapped[UUID] = mapped_column(unique=True)
+    public_key: Mapped[str] = mapped_column(String(512))
+    key_fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
+    label: Mapped[str] = mapped_column(String(120))
+    platform: Mapped[str] = mapped_column(String(20), default="ANDROID")
+    model: Mapped[str] = mapped_column(String(120))
+    app_version: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(12), default="ACTIVE")
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    clock_drift_seconds: Mapped[int | None]
+    queue_depth: Mapped[int] = mapped_column(default=0)
+    background_ready: Mapped[bool] = mapped_column(default=False)
+    parser_version: Mapped[str | None] = mapped_column(String(40))
+
+
+class DeviceReceiver(Base):
+    __tablename__ = "device_receivers"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "device_id"], ["devices.organization_id", "devices.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "receiver_id"],
+            ["receiver_accounts.organization_id", "receiver_accounts.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    device_id: Mapped[UUID] = mapped_column(primary_key=True)
+    receiver_id: Mapped[UUID] = mapped_column(primary_key=True)
+
+
+class DevicePairing(Identity, Base):
+    __tablename__ = "device_pairings"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "receiver_id"],
+            ["receiver_accounts.organization_id", "receiver_accounts.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    receiver_id: Mapped[UUID]
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    challenge: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DeviceNonce(Base):
+    __tablename__ = "device_nonces"
+    device_id: Mapped[UUID] = mapped_column(ForeignKey("devices.id"), primary_key=True)
+    nonce: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+
+
+class CheckoutSession(Identity, Base):
+    __tablename__ = "checkout_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    order_id: Mapped[UUID] = mapped_column(index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

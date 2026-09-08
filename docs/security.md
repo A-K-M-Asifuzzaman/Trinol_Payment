@@ -7,8 +7,12 @@ composite ownership constraints, receiver encryption, keyed phone deduplication,
 strict integer amounts, idempotency uniqueness, metadata/body size limits, safe
 error envelopes, no request-body/secret logs, CORS allowlist and response headers.
 
-Production remains blocked on the later phases: email recovery delivery, secure web
-session integration, device identity and replay handling, transaction consumption,
+Checkout/device additions implement scoped HttpOnly checkout cookies, mutation
+origin checks, signed P-256 pairing/heartbeats, nonce replay rejection, expiry,
+revocation and device-health-based receiver routing. Live checkout remains disabled.
+
+Production remains blocked on the later phases: email recovery delivery, dashboard
+session integration, signed transaction ingestion, transaction consumption,
 ledger/outbox, webhooks, API keys, broader rate limiting, encryption key rotation,
 operational backups, load validation and deployment hardening. Do not use this
 initial increment for live payment confirmation.

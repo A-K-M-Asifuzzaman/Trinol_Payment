@@ -14,7 +14,8 @@ npm run dev:web
 ```
 
 API: http://localhost:8000/docs, /health, /ready.
-Web tooling probe: http://localhost:3000/api/health. Product UI starts in phase 5.
+Hosted checkout: http://localhost:3000/pay/{public_id}; use checkout_url from an order response.
+Web tooling probe: http://localhost:3000/api/health.
 Docker development credentials are intentionally local-only; do not deploy them.
 
 Set both generated keys from `.env.example` in your untracked `.env` before using
@@ -41,6 +42,32 @@ This temporary cluster is for development only. Restart it if necessary with:
 
 Use the Docker setup above for a portable development database. Do not assume
 temporary-directory contents survive machine cleanup or reboot.
+
+## Test checkout and device simulator
+
+```sh
+uv run python scripts/demo_checkout.py --web http://localhost:3000
+```
+
+This creates test-only applications/receivers/orders and prints two public checkout
+links. Ephemeral P-256 keys stay in memory; signed heartbeats keep simulated devices
+healthy for 30 minutes. It does not submit transactions or confirm any payment.
+Do not send real money to fixture numbers. Stop with Ctrl+C; device health expires
+automatically. Records remain in the local development database for inspection.
+
+If port 3000 is occupied, run `npm run dev --workspace apps/web -- --port 3002` and
+pass `--web http://localhost:3002` to the demo. Set PAYFLUX_PUBLIC_WEB_URL in the API
+environment to make returned checkout_url values match a different web port.
+The latest local browser verification used port 3002.
+
+For a non-default backend, put PAYFLUX_API_URL in apps/web/.env.local. The server
+proxy reads that fixed internal origin; it is not exposed to the checkout client.
+
+Verify the live proxy without submitting a sender/payment:
+
+```sh
+uv run python scripts/check_checkout_proxy.py http://localhost:3002/pay/PUBLIC_ORDER_UUID
+```
 
 ```sh
 uv run ruff format --check .

@@ -5,11 +5,12 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, computed_field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from payflux.auth import DB, Actor
+from payflux.config import settings
 from payflux.models import AuditLog, Order, now
 from payflux.permissions import require_capability
 from payflux.privacy import validate_metadata
@@ -57,6 +58,10 @@ class OrderOutput(BaseModel):
     description: str | None
     created_at: datetime
     expires_at: datetime
+
+    @computed_field
+    def checkout_url(self) -> str:
+        return f"{settings.public_web_url.rstrip('/')}/pay/{self.public_id}"
 
 
 TRANSITIONS: dict[str, frozenset[str]] = {

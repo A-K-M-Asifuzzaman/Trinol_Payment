@@ -9,8 +9,8 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 2 | Authentication, rotating sessions, invitations | Core implemented; recovery/email delivery pending |
 | 3 | Personal receivers, provider capabilities, phone normalization | Validated |
 | 4 | Orders, idempotency, state transitions | Validated; checkout assignment follows in phase 5/6 |
-| 5 | Hosted checkout, sender collection, SSE | Pending |
-| 6 | Device pairing, identity, heartbeat | Pending |
+| 5 | Hosted checkout, sender collection, SSE | Implemented and validated for test checkout; live gated |
+| 6 | Device pairing, identity, heartbeat | Implemented and validated through signed simulator |
 | 7 | Android Keystore, Room, WorkManager, safe parsers | Pending |
 | 8 | Signed ingestion, replay protection, deduplication | Pending |
 | 9A | Reference-aware normalization and lookup | Pending |
@@ -48,7 +48,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 26 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 35 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -59,13 +59,22 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
   strict integer money, metadata bounds, cancellation and terminal states checked.
 - Separate PostgreSQL connections: three simultaneous identical creates return
   one order and one audit entry; simultaneous refresh rotates once then revokes the
-  family on reuse. All 26 tests passed with no skipped database tests.
+  family on reuse. Baseline suite passed with no skipped database tests.
+- Checkout/device additions: 35 total tests cover replay, body mutation, timestamp
+  windows, revocation, expired pairing/session, disabled receiver, tenant/session
+  scope, sender lock, test/live routing, soft limit, expiry and private-data-free SSE.
+- Browser: native desktop and 390px mobile layouts, provider choice, invalid sender,
+  valid sender/receiver assignment and waiting state checked against the real local
+  API. See design/REVIEW.md for concept comparison and screenshot evidence.
 
 ## Current boundary / next work
 
 This is a working account/receiver/order API, not a functioning payment processor.
-Receivers begin PENDING_DEVICE. Orders begin CREATED. Checkout, device assignment,
-Android, signed ingestion, reservations, actual payment confirmation, ledger,
-outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint can mark
-an order paid. Next product phase is hosted checkout, followed by device pairing. Email recovery delivery
+Receivers begin PENDING_DEVICE and become routable only with a recent ready signed
+heartbeat. Test checkout fixes sender/receiver and moves orders to AWAITING_PAYMENT.
+Live checkout returns FEATURE_DISABLED until payment confirmation is implemented.
+Android, signed transaction ingestion, reservations, actual payment confirmation,
+ledger, outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint
+can mark an order paid. Next product phase is the Android companion with safe
+parsers/offline queue, then signed transaction ingestion. Email recovery delivery
 remains a public account deployment blocker.

@@ -8,7 +8,7 @@
 - Generate request IDs internally and do not echo invalid request bodies or log
   exception parameters. Disable Uvicorn access logs to avoid query-string leaks.
 - Frontend Phase 0 exposes a health route only. Checkout and dashboard visual
-  implementation belongs to phases 5/13; no fake balances or payment controls.
+  implementation belongs to phases 5/13; test checkout now implements phase 5.
 - API sessions and payment transactions will be organization-scoped; application
   environment is part of data ownership from the first schema onward.
 - Receivers store Fernet ciphertext and a keyed phone fingerprint; responses expose
@@ -20,3 +20,13 @@
 - State transitions into payment confirmation are not exposed by this increment.
   The future consume service must create the canonical payment/ledger/outbox in the
   same transaction before applying CONFIRMED.
+- Checkout is a capability link with scoped hashed session tokens. Next.js stores
+  session secrets in HttpOnly cookies and checks Origin for mutations. No redirects
+  or customer-submitted confirmation paths exist.
+- Pairing and critical device requests use P-256/SHA-256 for Android Keystore
+  compatibility. Timestamp, nonce, method, path and body binding are documented in
+  device-security.md; future ingestion must reuse authenticate_device.
+- UI uses native controls and CSS for the compact checkout. No form/chart/UI
+  dependencies were added before they are needed by dashboard work.
+- Live checkout remains hard-disabled until actual transaction consumption ships;
+  the local simulator is explicitly a test-only heartbeat source.

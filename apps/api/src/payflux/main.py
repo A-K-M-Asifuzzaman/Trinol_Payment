@@ -15,8 +15,10 @@ from starlette.responses import Response
 
 from payflux.auth import router as auth_router
 from payflux.body_limit import BodyLimit
+from payflux.checkout import router as checkout_router
 from payflux.config import settings
 from payflux.db import engine
+from payflux.devices import router as device_router
 from payflux.orders import router as order_router
 from payflux.organizations import router as organization_router
 from payflux.receivers import router as receiver_router
@@ -35,6 +37,8 @@ app.include_router(auth_router)
 app.include_router(organization_router)
 app.include_router(receiver_router)
 app.include_router(order_router)
+app.include_router(checkout_router)
+app.include_router(device_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,

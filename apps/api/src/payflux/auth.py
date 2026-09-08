@@ -40,9 +40,13 @@ def signing_key() -> str:
 
 
 async def auth_limit(request: Request, db: DB) -> None:
+    await limit_requests(request, db, "auth", settings.auth_attempts_per_minute)
+
+
+async def limit_requests(request: Request, db: AsyncSession, namespace: str, maximum: int) -> None:
     bucket = int(time.time()) // 60
-    # Trust the direct peer only; forwarded headers require a configured trusted proxy.
-    key = digest(f"auth:{request.client.host if request.client else 'unknown'}")
+    # ponytail: direct-peer limit; use verified proxy identities before multi-merchant scale.
+    key = digest(f"{namespace}:{request.client.host if request.client else 'unknown'}")
     statement = insert(RateLimit).values(key=key, bucket=bucket, attempts=1)
     count = await db.scalar(
         statement.on_conflict_do_update(
@@ -52,7 +56,7 @@ async def auth_limit(request: Request, db: DB) -> None:
     )
     await db.execute(delete(RateLimit).where(RateLimit.bucket < bucket - 2))
     await db.commit()
-    if count is not None and count > settings.auth_attempts_per_minute:
+    if count is not None and count > maximum:
         raise HTTPException(429, "RATE_LIMITED")
 
 
