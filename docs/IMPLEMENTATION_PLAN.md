@@ -14,7 +14,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 7 | Android Keystore, Room, WorkManager, safe parsers | Validated: APK build, lint, 3 unit tests, Keystore/Room emulator test |
 | 8 | Signed ingestion, replay protection, deduplication | Validated with PostgreSQL concurrency and Android round-trip |
 | 9A | Reference-aware normalization and lookup | Validated with tenant and collision tests |
-| 9B | Shared verify/reserve/confirm consumption service | Pending |
+| 9B | Shared verify/reserve/confirm consumption service | Validated; API-key scoped and atomically persisted |
 | 9C | PostgreSQL reservation and consumption race tests | Pending |
 | 9 | Deterministic matching, manual review, unmatched | Pending |
 | 10 | Canonical payments, immutable ledger, concurrency | Pending |
@@ -48,7 +48,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 43 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 45 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -69,15 +69,18 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Current boundary / next work
 
-This is a working account/receiver/order API, not a functioning payment processor.
+This is a working account, receiver, order and explicit payment-confirmation API.
 Receivers begin PENDING_DEVICE and become routable only with a recent ready signed
 heartbeat. Test checkout fixes sender/receiver and moves orders to AWAITING_PAYMENT.
-Live checkout returns FEATURE_DISABLED until payment confirmation is implemented.
-Reservations, actual payment confirmation, ledger, outbox, webhooks, API keys and
-dashboard remain unimplemented. No endpoint can mark an order paid. Android test
+Live checkout remains gated until authorized provider parsing is validated on a
+physical device.
+Verification reservations, single-use confirmation, canonical payment records,
+ledger entries, normalized outbox rows and scoped API keys are implemented. Outbox
+delivery, webhooks, automatic matching and the dashboard remain unimplemented. Android test
 pairing, parsers and encrypted offline queue, plus signed ingestion and canonical
-deduplication, are validated. Next is reference-aware lookup and transaction
-reservation/consumption. Production SMTP configuration remains a deployment input.
+deduplication, are validated. Next is reservation/consumption concurrency testing,
+then deterministic automatic matching. Production SMTP configuration remains a
+deployment input.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
   whitespace, session revocation, encrypted queue, retry and payload erasure checked.
@@ -92,3 +95,7 @@ reservation/consumption. Production SMTP configuration remains a deployment inpu
 - Reference lookup: canonical/provider IDs and normalized references are scoped by
   organization and application environment. Optional provider, receiver and sender
   evidence resolves collisions; unresolved collisions return TRANSACTION_AMBIGUOUS.
+- Verification: application API keys are hashed, scoped and revocable. Verify uses
+  PostgreSQL locks and expiring tokens; confirm persists payment, match, ledger,
+  audit, usage and privacy-safe outbox data atomically. Two focused integration
+  tests bring the backend total to 45; race checks are isolated in Phase 9C.

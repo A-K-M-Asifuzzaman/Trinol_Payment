@@ -152,7 +152,14 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
 
     from cryptography.fernet import Fernet
     from payflux.config import settings
-    from payflux.models import AuditLog, Device, Organization, ReceiverAccount, RiskEvent
+    from payflux.models import (
+        AuditLog,
+        Device,
+        LedgerEntry,
+        Organization,
+        ReceiverAccount,
+        RiskEvent,
+    )
     from payflux.privacy import encrypt, phone_fingerprint
     from payflux.transactions import ObservationInput, ingest
     from pydantic import SecretStr
@@ -239,6 +246,7 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
         async with factory() as db:
             for model in [
                 RiskEvent,
+                LedgerEntry,
                 TransactionObservation,
                 IncomingTransaction,
                 AuditLog,

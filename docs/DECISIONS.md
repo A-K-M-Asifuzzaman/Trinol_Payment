@@ -63,3 +63,10 @@ Reference lookup remains a shared read-only domain function in 9A. It requires o
 strong selector and expected amount, and applies optional provider/receiver/sender
 evidence before deciding uniqueness. Application environment and organization scope
 are mandatory. Reservation and consumption will call the same function in 9B.
+
+Verification keys are application-bound, stored as hashes and reveal their secret
+once. Verification locks the canonical transaction and uses a PostgreSQL partial
+unique index for one active reservation. Confirmation routes through one shared
+consume function and flushes the payment before dependent ledger rows so every
+payment-side effect commits in the same transaction. Outbox payloads are normalized
+and contain masked sender data rather than encrypted or raw device observations.

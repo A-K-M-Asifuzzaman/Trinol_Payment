@@ -8,8 +8,10 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -330,3 +332,163 @@ class RiskEvent(Identity, Base):
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
     transaction_id: Mapped[UUID] = mapped_column(index=True)
     code: Mapped[str] = mapped_column(String(40))
+
+
+class ApiKey(Identity, Base):
+    __tablename__ = "api_keys"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    created_by: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    name: Mapped[str] = mapped_column(String(120))
+    prefix: Mapped[str] = mapped_column(String(16), unique=True)
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    scopes: Mapped[list[str]] = mapped_column(JSONB)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_ip: Mapped[str | None] = mapped_column(String(64))
+
+
+class TransactionReservation(Identity, Base):
+    __tablename__ = "transaction_reservations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+        CheckConstraint("status IN ('ACTIVE','CONFIRMED','EXPIRED','CANCELLED')"),
+        Index(
+            "uq_active_transaction_reservation",
+            "transaction_id",
+            unique=True,
+            postgresql_where=text("status = 'ACTIVE'"),
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    transaction_id: Mapped[UUID] = mapped_column(index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(12), default="ACTIVE")
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    request_id: Mapped[str] = mapped_column(String(64))
+
+
+class Payment(Identity, Base):
+    __tablename__ = "payments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
+        ),
+        UniqueConstraint("organization_id", "id"),
+        UniqueConstraint("transaction_id"),
+        UniqueConstraint("order_id"),
+        CheckConstraint("status = 'CONFIRMED'"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    transaction_id: Mapped[UUID]
+    order_id: Mapped[UUID | None]
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(String(3), default="BDT")
+    provider: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(12), default="CONFIRMED")
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class PaymentMatch(Identity, Base):
+    __tablename__ = "payment_matches"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "payment_id"], ["payments.organization_id", "payments.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    payment_id: Mapped[UUID] = mapped_column(unique=True)
+    transaction_id: Mapped[UUID] = mapped_column(unique=True)
+    order_id: Mapped[UUID | None] = mapped_column(unique=True)
+    method: Mapped[str] = mapped_column(String(20))
+    reason_codes: Mapped[list[str]] = mapped_column(JSONB)
+
+
+class LedgerEntry(Identity, Base):
+    __tablename__ = "ledger_entries"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "payment_id"], ["payments.organization_id", "payments.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "transaction_id"],
+            ["incoming_transactions.organization_id", "incoming_transactions.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    payment_id: Mapped[UUID | None] = mapped_column(index=True)
+    order_id: Mapped[UUID | None] = mapped_column(index=True)
+    transaction_id: Mapped[UUID | None] = mapped_column(index=True)
+    entry_type: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict[str, JsonValue]] = mapped_column(JSONB)
+
+
+class OutboxEvent(Identity, Base):
+    __tablename__ = "outbox_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    event_type: Mapped[str] = mapped_column(String(64))
+    aggregate_type: Mapped[str] = mapped_column(String(40))
+    aggregate_id: Mapped[UUID]
+    payload: Mapped[dict[str, JsonValue]] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(16), default="PENDING", index=True)
+    attempts: Mapped[int] = mapped_column(default=0)
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UsageEvent(Identity, Base):
+    __tablename__ = "usage_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    event_type: Mapped[str] = mapped_column(String(40))
+    quantity: Mapped[int] = mapped_column(default=1)
+    resource_id: Mapped[UUID | None]

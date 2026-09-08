@@ -16,6 +16,7 @@ from payflux.models import (
     Device,
     DeviceReceiver,
     IncomingTransaction,
+    LedgerEntry,
     Organization,
     ReceiverAccount,
     RiskEvent,
@@ -299,6 +300,14 @@ async def ingest(
         )
         db.add(transaction)
         await db.flush()
+        db.add(
+            LedgerEntry(
+                organization_id=device.organization_id,
+                transaction_id=transaction.id,
+                entry_type="TRANSACTION_DETECTED",
+                payload={"source": data.source, "provider": data.provider},
+            )
+        )
         for reason in reasons:
             db.add(
                 RiskEvent(

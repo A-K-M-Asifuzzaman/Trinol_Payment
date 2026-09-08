@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     auth_attempts_per_minute: int = Field(default=20, ge=1, le=1000)
     device_timestamp_window: int = Field(default=300, ge=30, le=600)
     device_online_seconds: int = Field(default=120, ge=30, le=600)
+    reservation_ttl_seconds: int = Field(default=60, ge=30, le=300)
     public_api_url: str = "http://localhost:8000"
     public_web_url: str = "http://localhost:3000"
     smtp_host: str | None = None

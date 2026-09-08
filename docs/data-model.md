@@ -16,8 +16,14 @@ request hash distinguishes exact retries from changed payloads. Payment referenc
 are optional, case-normalized and not globally unique.
 
 Audit records cover the implemented account, application, invitation, receiver and
-order changes. Append-only database enforcement and the payment ledger arrive with
-the ledger phase; current audit storage must not be described as tamper-proof.
+order changes. Application API keys retain only a digest and explicit scopes.
+Transaction reservations bind one application to one canonical transaction and a
+hashed short-lived token; a partial unique index permits one active reservation.
+
+Confirmation creates a single payment per transaction and per order. Payment match,
+ledger, audit, usage and normalized outbox rows share the same database transaction.
+Append-only database enforcement arrives with the ledger hardening phase; current
+audit and ledger storage must not be described as tamper-proof.
 
 Migrations are explicit Alembic revisions. Never replace them with create_all in
 production. Reversible migration tests run only against an isolated database.
