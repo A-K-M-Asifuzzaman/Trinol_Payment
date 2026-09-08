@@ -69,6 +69,12 @@ class DeviceOutput(BaseModel):
     parser_version: str | None
 
 
+class PairedDeviceOutput(DeviceOutput):
+    receiver_id: UUID
+    provider: str
+    environment: str
+
+
 def decode64(value: str) -> bytes:
     try:
         return base64.b64decode(value, validate=True)
@@ -170,11 +176,11 @@ async def create_pairing(
 
 @router.post(
     "/devices/pair",
-    response_model=DeviceOutput,
+    response_model=PairedDeviceOutput,
     status_code=201,
     dependencies=[Depends(device_limit)],
 )
-async def pair_device(data: PairInput, db: DB) -> Device:
+async def pair_device(data: PairInput, db: DB) -> dict[str, object]:
     pairing = await db.scalar(
         select(DevicePairing)
         .where(DevicePairing.id == data.pairing_id, DevicePairing.token_hash == digest(data.token))
@@ -236,7 +242,12 @@ async def pair_device(data: PairInput, db: DB) -> Device:
     except IntegrityError as exc:
         await db.rollback()
         raise HTTPException(409, "DEVICE_ALREADY_PAIRED") from exc
-    return device
+    return {
+        **DeviceOutput.model_validate(device).model_dump(),
+        "receiver_id": receiver.id,
+        "provider": receiver.provider,
+        "environment": receiver.environment,
+    }
 
 
 async def authenticate_device(

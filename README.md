@@ -4,8 +4,9 @@ Implementation has started. See [local setup](docs/development.md),
 [current phase status](docs/IMPLEMENTATION_PLAN.md), and
 [security limitations](docs/security.md). The initial API supports accounts,
 organizations, applications, personal receivers, idempotent orders, test hosted
-checkout and signed device pairing/heartbeats. Actual payment confirmation and the
-Android companion are not implemented yet.
+checkout, account recovery, and signed device pairing/heartbeats. The Android
+companion supports secure pairing and an encrypted offline test queue. Actual
+payment ingestion and confirmation remain the next phases.
 
 This package is the full implementation guide for Trinol Payment: a multi-tenant personal-MFS payment-confirmation and reconciliation platform centered on authorized Android device transaction signals.
 

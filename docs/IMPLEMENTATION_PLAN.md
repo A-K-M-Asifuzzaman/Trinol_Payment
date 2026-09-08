@@ -11,7 +11,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 4 | Orders, idempotency, state transitions | Validated; checkout assignment follows in phase 5/6 |
 | 5 | Hosted checkout, sender collection, SSE | Implemented and validated for test checkout; live gated |
 | 6 | Device pairing, identity, heartbeat | Implemented and validated through signed simulator |
-| 7 | Android Keystore, Room, WorkManager, safe parsers | Pending |
+| 7 | Android Keystore, Room, WorkManager, safe parsers | Validated: APK build, lint, 3 unit tests, Keystore/Room emulator test |
 | 8 | Signed ingestion, replay protection, deduplication | Pending |
 | 9A | Reference-aware normalization and lookup | Pending |
 | 9B | Shared verify/reserve/confirm consumption service | Pending |
@@ -53,8 +53,8 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
 - Auth core: registration/login, hashed refresh rotation/reuse, expiry, logout-all,
-  invitations, RBAC and tenant HTTP checks passed. Email recovery is documented in
-  authentication.md and remains unavailable until delivery is configured.
+  invitations, RBAC and tenant HTTP checks passed. Recovery codes, verification and
+  encrypted email jobs are implemented; SMTP deployment settings remain external.
 - Receiver encryption, normalized deduplication, masked output, test/live filters,
   strict integer money, metadata bounds, cancellation and terminal states checked.
 - Separate PostgreSQL connections: three simultaneous identical creates return
@@ -73,11 +73,15 @@ This is a working account/receiver/order API, not a functioning payment processo
 Receivers begin PENDING_DEVICE and become routable only with a recent ready signed
 heartbeat. Test checkout fixes sender/receiver and moves orders to AWAITING_PAYMENT.
 Live checkout returns FEATURE_DISABLED until payment confirmation is implemented.
-Android, signed transaction ingestion, reservations, actual payment confirmation,
+Signed transaction ingestion, reservations, actual payment confirmation,
 ledger, outbox, webhooks, API keys and dashboard remain unimplemented. No endpoint
-can mark an order paid. Next product phase is the Android companion with safe
-parsers/offline queue, then signed transaction ingestion. Recovery and verification are implemented; production SMTP configuration remains
+can mark an order paid. Android test pairing, parsers and encrypted offline queue
+are validated. Next phase is signed transaction ingestion. Recovery and verification are implemented; production SMTP configuration remains
 a deployment input.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
   whitespace, session revocation, encrypted queue, retry and payload erasure checked.
+
+- Android: JDK 17 / SDK 35 APK build and lint passed; three JVM tests and one
+  Android 15 emulator test validate protocol bytes, parsers, origins, Keystore
+  signatures, encrypted persistence across reopen and queue deduplication.

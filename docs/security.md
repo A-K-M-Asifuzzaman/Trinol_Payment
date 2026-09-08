@@ -11,7 +11,7 @@ Checkout/device additions implement scoped HttpOnly checkout cookies, mutation
 origin checks, signed P-256 pairing/heartbeats, nonce replay rejection, expiry,
 revocation and device-health-based receiver routing. Live checkout remains disabled.
 
-Production remains blocked on the later phases: email recovery delivery, dashboard
+Production remains blocked on the later phases: production SMTP configuration, dashboard
 session integration, signed transaction ingestion, transaction consumption,
 ledger/outbox, webhooks, API keys, broader rate limiting, encryption key rotation,
 operational backups, load validation and deployment hardening. Do not use this
@@ -24,3 +24,7 @@ Store JWT and Fernet keys in environment/secret storage. Back up the encryption 
 securely with database recovery procedures: losing it loses access to receiver
 numbers. Rotating it currently requires a controlled re-encryption and re-fingerprint
 migration; do not simply replace it on a running database.
+
+Recovery uses purpose-bound single-use codes, an encrypted email queue and TLS SMTP.
+Android stores signing/encryption keys in Keystore and encrypted structured events
+in Room; it has no SMS/notification/contact collection permissions.

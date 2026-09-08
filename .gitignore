@@ -19,3 +19,7 @@ local.properties
 *.jks
 *.keystore
 *.tsbuildinfo
+
+apps/android/**/build/
+!apps/android/app/src/test/
+!apps/android/app/src/test/**

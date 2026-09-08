@@ -37,3 +37,12 @@ Reuse Fernet encryption and PostgreSQL for purpose-bound recovery codes and emai
 jobs. SMTP uses Python stdlib with STARTTLS; production credentials stay external.
 Email a code rather than embedding credentials in request URLs. Serialize login
 with reset on the user row to prevent issuing a fresh session for an old password.
+
+## Android bridge
+
+Use native Compose Material controls, Room, WorkManager and Android Keystore.
+Bounded platform HTTP calls avoid adding a second client/serialization framework.
+Google code scanner provides optional QR capture; manual pairing needs no scanner.
+Provider parsing is explicitly test-fixture-only pending authorized samples; never
+invent support for real provider messages. Foreground health refresh is lifecycle
+bound; Android periodic work cannot guarantee sub-minute background availability.
