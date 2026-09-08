@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-09-08T10:35:48.473Z",
+        "reason": "Agent: docs/design/REVIEW.md records system Arial as intentional for the incumbent checkout typography."
+      }
+    ]
+  }
+}

@@ -42,7 +42,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .steps ol { list-style: none; padding: 0; margin: 0; counter-reset: step; }
 .steps li { counter-increment: step; display: flex; align-items: center; gap: 17px; margin-bottom: 13px; }
 .steps li::before { content: counter(step); background: #f0f2f5; display: grid; place-items: center; border-radius: 50%; width: 36px; height: 36px; font-size: 19px; flex-shrink: 0; }
-.notice { padding: 16px 18px; background: #f5f7fa; border-left: 3px solid var(--green); margin: 18px 0; }
+.notice { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 18px 0; }
 .error { color: #a32727; font-size: 15px; margin: 14px 0; }
 .receiver { border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin: 24px 0; }
 .receiver-number { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 7px 0 14px; overflow-wrap: anywhere; }
