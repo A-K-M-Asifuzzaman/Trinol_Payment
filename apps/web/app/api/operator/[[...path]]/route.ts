@@ -88,6 +88,13 @@ export async function GET(request: NextRequest, context: Context) {
   let target: string;
   if (path.length === 1 && path[0] === "organizations") {
     target = "/api/v1/organizations";
+  } else if (path.length === 1 && path[0] === "dashboard") {
+    const organization = request.nextUrl.searchParams.get("organization_id") || "";
+    const environment = request.nextUrl.searchParams.get("environment") || "test";
+    if (!uuid.test(organization) || !["test", "live"].includes(environment)) {
+      return NextResponse.json({ error: { code: "VALIDATION_ERROR" } }, { status: 422 });
+    }
+    target = `/api/v1/organizations/${organization}/dashboard?environment=${environment}`;
   } else if (path.length === 1 && path[0] === "cases") {
     const organization = request.nextUrl.searchParams.get("organization_id") || "";
     const status = request.nextUrl.searchParams.get("status");
