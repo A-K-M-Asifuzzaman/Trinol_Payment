@@ -1,11 +1,12 @@
 {
   "name": "trinol-payment",
   "private": true,
-  "workspaces": ["apps/web"],
+  "workspaces": ["apps/web", "packages/sdk-js", "examples/nextjs"],
   "scripts": {
     "dev:web": "npm run dev --workspace apps/web",
-    "build": "npm run build --workspace apps/web",
-    "typecheck": "npm run typecheck --workspace apps/web",
+    "build": "npm run build --workspace packages/sdk-js && npm run build --workspace apps/web && npm run build --workspace examples/nextjs",
+    "typecheck": "npm run typecheck --workspace apps/web && npm run typecheck --workspace packages/sdk-js && npm run typecheck --workspace examples/nextjs",
+    "test:sdk": "npm run test --workspace packages/sdk-js",
     "lint": "npm run lint --workspace apps/web"
   }
 }

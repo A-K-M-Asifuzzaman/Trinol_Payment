@@ -23,7 +23,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 12 | Signed webhooks, retry, rotation, debugger | Validated |
 | 13 | Dashboard, reconciliation, devices | Validated |
 | 14 | Scoped API keys, test/live simulator, API logs | Validated |
-| 15 | SDK, merchant examples, documentation | Pending |
+| 15 | SDK, merchant examples, documentation | Validated |
 | 15A/B | P1 WordPress/WooCommerce, Laravel/PHP integrations | Pending |
 | 16 | Analytics and exports | Pending |
 | 17 | Security, privacy, load hardening | Pending |
@@ -80,7 +80,7 @@ ledger entries, normalized outbox rows, signed webhook delivery and scoped API k
 and the operations dashboard are implemented. Android test
 pairing, parsers and encrypted offline queue, plus signed ingestion and canonical
 deduplication, deterministic matching and safe outbox claiming are validated. Next
-is SDKs, merchant examples and integration documentation. Production SMTP remains a
+is analytics and finance exports. Production SMTP remains a
 deployment input.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
@@ -138,3 +138,8 @@ deployment input.
   deduplication, risk, matching, ledger and outbox path. Live applications are
   rejected before order lookup. Focused PostgreSQL checks cover success, wrong
   sender, underpayment, overpayment, duplicate, delayed and unmatched outcomes.
+- SDK and examples: the zero-runtime-dependency `@payflux/sdk` covers orders,
+  payments, transactions, webhooks, stable errors and constant-time webhook
+  verification. Node, Python, webhook-receiver and Next.js examples keep keys on the
+  server and fulfill only from verified events. SDK tests, example typechecks and
+  both Next.js production builds pass.

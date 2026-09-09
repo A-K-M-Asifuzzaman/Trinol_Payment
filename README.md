@@ -1,16 +1,16 @@
-# Trinol Payment — Codex Prompt Guide V2
+# Trinol Payment
 
-Implementation has started. See [local setup](docs/development.md),
-[current phase status](docs/IMPLEMENTATION_PLAN.md), and
-[security limitations](docs/security.md). The initial API supports accounts,
-organizations, applications, personal receivers, idempotent orders, test hosted
-checkout, account recovery, and signed device pairing/heartbeats. The Android
-companion supports secure pairing and an encrypted offline test queue. Actual
-payment ingestion and confirmation remain the next phases.
+Trinol Payment is a multi-tenant personal-MFS payment confirmation and reconciliation
+platform built around authorized Android device transaction signals. It includes a
+FastAPI/PostgreSQL API, Next.js checkout and operations dashboard, an Android
+companion, deterministic matching, immutable payment history, signed webhooks, a
+test simulator and the server-side `@payflux/sdk`.
 
-This package is the full implementation guide for Trinol Payment: a multi-tenant personal-MFS payment-confirmation and reconciliation platform centered on authorized Android device transaction signals.
+See [local setup](docs/development.md), [phase status](docs/IMPLEMENTATION_PLAN.md),
+[developer API](docs/developer-api.md), [SDK examples](examples/README.md) and
+[security boundaries](docs/security.md).
 
-## Start here
+## Product specifications
 1. `MASTER_PROMPT.md` — complete product/architecture specification.
 2. `START_CODEX.md` — first Codex instruction.
 3. `GIT_WORKFLOW.md` — incremental commits/pushes to `A-K-M-Asifuzzaman/Trinol_Payment`.

@@ -57,6 +57,9 @@ async def test_scoped_merchant_routes_and_privacy_safe_logs(
     assert [row["id"] for row in (await client.get("/api/v1/orders", headers=headers)).json()] == [
         created.json()["id"]
     ]
+    assert (await client.get(f"/api/v1/orders/{created.json()['id']}", headers=headers)).json()[
+        "id"
+    ] == created.json()["id"]
     assert (await client.get("/api/v1/payments", headers=headers)).json() == []
     assert (await client.get("/api/v1/transactions", headers=headers)).json() == []
     webhook = await client.post(
@@ -69,9 +72,9 @@ async def test_scoped_merchant_routes_and_privacy_safe_logs(
     assert listed.status_code == 200 and len(listed.json()) == 1
     logs = await client.get(key_path.replace("api-keys", "api-logs"), headers=auth(owner))
     assert logs.status_code == 200
-    assert len(logs.json()) == 6
+    assert len(logs.json()) == 7
     assert secret not in logs.text and "Authorization" not in logs.text
-    assert await db.scalar(select(func.count()).select_from(ApiRequestLog)) == 6
+    assert await db.scalar(select(func.count()).select_from(ApiRequestLog)) == 7
 
     live_app = await client.post(
         f"/api/v1/organizations/{org}/applications",

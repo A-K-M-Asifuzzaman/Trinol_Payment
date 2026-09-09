@@ -26,6 +26,7 @@ from payflux.models import (
     now,
 )
 from payflux.orders import OrderInput, OrderOutput, persist_order
+from payflux.payments import PaymentDetail, payment_detail
 from payflux.permissions import require_capability
 from payflux.privacy import decrypt, encrypt, phone_fingerprint
 from payflux.providers import Provider, normalize_phone
@@ -77,6 +78,21 @@ async def merchant_orders(
     )
 
 
+@router.get("/orders/{order_id}", response_model=OrderOutput)
+async def merchant_order(order_id: UUID, key: ApiKeyActor, db: DB) -> Order:
+    require_scope(key, "orders.read")
+    order = await db.scalar(
+        select(Order).where(
+            Order.id == order_id,
+            Order.organization_id == key.organization_id,
+            Order.application_id == key.application_id,
+        )
+    )
+    if order is None:
+        raise HTTPException(404, "ORDER_NOT_FOUND")
+    return order
+
+
 @router.get("/payments", response_model=list[PaymentOutput])
 async def merchant_payments(
     key: ApiKeyActor,
@@ -95,6 +111,21 @@ async def merchant_payments(
             .limit(limit)
         )
     )
+
+
+@router.get("/payments/{payment_id}", response_model=PaymentDetail)
+async def merchant_payment(payment_id: UUID, key: ApiKeyActor, db: DB) -> PaymentDetail:
+    require_scope(key, "payments.read")
+    payment = await db.scalar(
+        select(Payment).where(
+            Payment.id == payment_id,
+            Payment.organization_id == key.organization_id,
+            Payment.application_id == key.application_id,
+        )
+    )
+    if payment is None:
+        raise HTTPException(404, "PAYMENT_NOT_FOUND")
+    return await payment_detail(db, payment)
 
 
 @router.get("/transactions", response_model=list[TransactionOutput])
@@ -116,6 +147,23 @@ async def merchant_transactions(
         .limit(limit)
     )
     return [transaction_output(row) for row in rows]
+
+
+@router.get("/transactions/{transaction_id}", response_model=TransactionOutput)
+async def merchant_transaction(transaction_id: UUID, key: ApiKeyActor, db: DB) -> TransactionOutput:
+    require_scope(key, "transactions.read")
+    app = await db.get(Application, key.application_id)
+    assert app
+    transaction = await db.scalar(
+        select(IncomingTransaction).where(
+            IncomingTransaction.id == transaction_id,
+            IncomingTransaction.organization_id == key.organization_id,
+            IncomingTransaction.environment == app.environment,
+        )
+    )
+    if transaction is None:
+        raise HTTPException(404, "TRANSACTION_NOT_FOUND")
+    return transaction_output(transaction)
 
 
 @router.post("/webhooks", response_model=WebhookCreated, status_code=201)

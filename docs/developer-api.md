@@ -11,8 +11,11 @@ key and enforce the documented scope:
 |---|---|
 | `POST /api/v1/orders` | `orders.write` |
 | `GET /api/v1/orders` | `orders.read` |
+| `GET /api/v1/orders/{id}` | `orders.read` |
 | `GET /api/v1/payments` | `payments.read` |
+| `GET /api/v1/payments/{id}` | `payments.read` |
 | `GET /api/v1/transactions` | `transactions.read` |
+| `GET /api/v1/transactions/{id}` | `transactions.read` |
 | `POST /api/v1/transactions/verify` | `transactions.read` |
 | `POST /api/v1/transactions/confirm` | `orders.write` |
 | `POST /api/v1/webhooks` | `webhooks.manage` |
