@@ -1,9 +1,9 @@
 # Deployment requirements
 
-Run the API and outbox worker from the same immutable release. Apply `alembic upgrade
-head` as a release step before starting either process. Point both processes at the
-same PostgreSQL database and supply all `PAYFLUX_` settings through the platform
-secret/environment manager.
+Run the API, outbox worker, email worker and web app from the same immutable release.
+Apply `alembic upgrade head` as a release step before starting the processes. Point
+the API and workers at the same PostgreSQL database and supply all `PAYFLUX_`
+settings through the platform secret/environment manager.
 
 Production mode validates HTTPS public URLs and CORS origins, strong JWT/encryption
 keys, and STARTTLS SMTP during startup. Terminate TLS at a trusted load balancer,
@@ -24,3 +24,25 @@ After the retention worker erases an observation payload, migration
 `1f8726dce122` cannot be downgraded because the erased value cannot be restored.
 Roll forward or restore a pre-migration backup; the downgrade aborts instead of
 silently deleting observation audit records.
+
+## Render Blueprint
+
+`render.yaml` provisions a Singapore-region PostgreSQL database, API, two workers
+and web service from `main`. Before applying it, generate a Fernet key with the command in
+`.env.example`, then fill every `sync: false` value. Set API/web URLs to their final
+HTTPS Render or custom-domain URLs and set CORS to a JSON list containing only the
+web origin. Use real STARTTLS SMTP credentials.
+
+The committed Blueprint uses free plans for a disposable release candidate. Before
+live traffic, select paid service and PostgreSQL plans that meet the approved uptime,
+backup, point-in-time recovery and capacity targets; free PostgreSQL is temporary.
+
+After the first deployment, run:
+
+```sh
+python3 scripts/verify_deployment.py https://API_HOST https://WEB_HOST
+```
+
+Then complete the go-live checklist and the disposable k6 capacity run. The
+Blueprint keeps live device ingestion gated; deploying infrastructure does not
+authorize provider parsing.

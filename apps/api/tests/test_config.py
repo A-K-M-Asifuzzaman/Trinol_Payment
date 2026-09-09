@@ -5,6 +5,9 @@ from pydantic import SecretStr, ValidationError
 
 
 def test_production_configuration_fails_closed() -> None:
+    assert Settings(database_url="postgres://db.example/payflux").database_url == (
+        "postgresql+asyncpg://db.example/payflux"
+    )
     with pytest.raises(ValidationError):
         Settings(environment="production")
     with pytest.raises(ValidationError, match="valid Fernet key"):

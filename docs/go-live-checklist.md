@@ -1,6 +1,7 @@
 # Go-live checklist
 
 - Use managed PostgreSQL with encrypted backups and tested point-in-time recovery.
+- Replace the Blueprint's disposable free plans with approved production plans.
 - Store JWT, Fernet, SMTP, API-key and webhook secrets in the deployment secret
   manager; keep the Fernet key with the backup recovery material.
 - Configure HTTPS API/web origins, a narrow HTTPS CORS allowlist, STARTTLS SMTP and
@@ -17,3 +18,5 @@
   and physical-device parsing are approved and validated.
 - Configure monitoring for readiness, worker dead letters, webhook failure, device
   availability, database capacity and backup failures.
+- Run the disaster-recovery drill, record approved RPO/RTO, and verify the restored
+  database with the matching Fernet key before deleting the isolated copy.

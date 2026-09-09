@@ -10,6 +10,8 @@ Merchant integrations include PHP, Laravel, WordPress, and WooCommerce packages.
 See [local setup](docs/development.md), [phase status](docs/IMPLEMENTATION_PLAN.md),
 [developer API](docs/developer-api.md), [SDK examples](examples/README.md) and
 [security boundaries](docs/security.md).
+Deployment uses the reproducible [`render.yaml`](render.yaml) Blueprint and the
+[go-live checklist](docs/go-live-checklist.md).
 
 ## Product specifications
 1. `MASTER_PROMPT.md` — complete product/architecture specification.

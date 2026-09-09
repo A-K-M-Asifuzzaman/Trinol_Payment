@@ -1,7 +1,7 @@
 from typing import Literal, Self
 
 from cryptography.fernet import Fernet
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     smtp_from: str = "noreply@example.com"
     smtp_starttls: bool = True
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def async_database_url(cls, value: object) -> object:
+        if isinstance(value, str) and value.startswith(("postgres://", "postgresql://")):
+            return "postgresql+asyncpg://" + value.split("://", 1)[1]
+        return value
 
     @model_validator(mode="after")
     def secure_production(self) -> Self:
