@@ -24,23 +24,7 @@ services:
     branch: main
     autoDeployTrigger: checksPass
     buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run python -m payflux.outbox_worker
-    envVars:
-      - key: PAYFLUX_DATABASE_URL
-        fromDatabase:
-          name: trinol-payment-db
-          property: connectionString
-      - fromGroup: trinol-payment-runtime
-
-  - type: worker
-    name: trinol-payment-email-worker
-    runtime: python
-    plan: free
-    region: singapore
-    branch: main
-    autoDeployTrigger: checksPass
-    buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run python -m payflux.email_worker
+    startCommand: uv run python -m payflux.worker
     envVars:
       - key: PAYFLUX_DATABASE_URL
         fromDatabase:

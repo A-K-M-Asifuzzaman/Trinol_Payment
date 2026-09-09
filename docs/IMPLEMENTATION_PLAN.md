@@ -159,8 +159,8 @@ inputs.
   retention batches without deleting canonical audit facts. Dependency, secret-scan
   and Android gates run in CI; the k6 plan covers 100 organizations, 1,000 active
   checkouts, ingestion bursts and optional delivery checks in a disposable target.
-- Deployment: the published Render schema accepts the four-process Singapore
-  Blueprint (API, web, outbox worker and email worker) plus PostgreSQL 16. Render
+- Deployment: the published Render schema accepts the three-service Singapore
+  Blueprint (API, web and a combined showcase worker) plus PostgreSQL 16. Render
   database URLs normalize to the async driver, deploys wait for CI, migrations run
   before API rollout, and the local public-health verifier passes against the real
   API, database readiness check and production web server. Cloud secrets, paid plan

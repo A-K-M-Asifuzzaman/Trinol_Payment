@@ -27,14 +27,15 @@ silently deleting observation audit records.
 
 ## Render Blueprint
 
-`render.yaml` provisions a Singapore-region PostgreSQL database, API, two workers
-and web service from `main`. Before applying it, generate a Fernet key with the command in
+`render.yaml` provisions a Singapore-region PostgreSQL database, API, combined
+outbox/email worker and web service from `main`. Before applying it, generate a Fernet key with the command in
 `.env.example`, then fill every `sync: false` value. Set API/web URLs to their final
 HTTPS Render or custom-domain URLs and set CORS to a JSON list containing only the
 web origin. Use real STARTTLS SMTP credentials.
 
-The committed Blueprint uses free plans for a disposable release candidate. Before
-live traffic, select paid service and PostgreSQL plans that meet the approved uptime,
+The committed Blueprint combines both consumers in one process to fit the free
+showcase resource quota. Split them into separate worker services before live traffic.
+Before live traffic, select paid service and PostgreSQL plans that meet the approved uptime,
 backup, point-in-time recovery and capacity targets; free PostgreSQL is temporary.
 The free API instance migrates before starting Uvicorn. When upgrading to a paid
 service, move `alembic upgrade head` to Render's pre-deploy command so a failed
