@@ -20,8 +20,9 @@ from payflux.models import (
     now,
 )
 
-Handler = Callable[[OutboxEvent], Awaitable[None]]
+Handler = Callable[[AsyncSession, OutboxEvent], Awaitable[None]]
 TERMINAL_ORDERS = {"CONFIRMED", "CANCELLED", "EXPIRED", "FAILED"}
+RETRY_SECONDS = (30, 120, 600, 1800, 7200, 28800, 86400)
 
 
 async def expire_orders(db: AsyncSession, limit: int = 100) -> int:
@@ -141,11 +142,11 @@ async def finish_event(db: AsyncSession, event_id: UUID, lock_token: UUID, succe
     event.lock_token = None
     if succeeded:
         event.status, event.finished_at = "PROCESSED", now()
-    elif event.attempts >= 12:
+    elif event.attempts > len(RETRY_SECONDS):
         event.status, event.finished_at = "DEAD", now()
     else:
         event.status = "PENDING"
-        event.available_at = now() + timedelta(seconds=min(30 * 2 ** (event.attempts - 1), 86400))
+        event.available_at = now() + timedelta(seconds=RETRY_SECONDS[event.attempts - 1])
     await db.commit()
 
 
@@ -160,7 +161,7 @@ async def process_one(factory: async_sessionmaker[AsyncSession], handler: Handle
         async with factory() as db:
             event = await db.get(OutboxEvent, event_id)
             assert event
-            await handler(event)
+            await handler(db, event)
             succeeded = True
     finally:
         async with factory() as db:
@@ -169,12 +170,18 @@ async def process_one(factory: async_sessionmaker[AsyncSession], handler: Handle
 
 
 async def main() -> None:
+    from payflux.webhooks import deliver_event
+
     while True:
         async with session_factory() as db:
             expired = await expire_orders(db)
         async with session_factory() as db:
             offline = await mark_offline_devices(db)
-        if not expired and not offline:
+        try:
+            delivered = await process_one(session_factory, deliver_event)
+        except RuntimeError:
+            delivered = True
+        if not expired and not offline and not delivered:
             await asyncio.sleep(5)
 
 

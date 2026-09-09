@@ -3,7 +3,13 @@ from uuid import UUID, uuid4
 
 from httpx import AsyncClient
 from payflux.models import Device, LedgerEntry, Order, OutboxEvent, now
-from payflux.outbox_worker import claim_event, expire_orders, finish_event, mark_offline_devices
+from payflux.outbox_worker import (
+    RETRY_SECONDS,
+    claim_event,
+    expire_orders,
+    finish_event,
+    mark_offline_devices,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_auth import auth
@@ -70,6 +76,10 @@ async def test_maintenance_jobs_and_outbox_retry_are_durable(
             OutboxEvent.event_type == "device.recovered",
         )
     )
+    queued = list(await db.scalars(select(OutboxEvent).order_by(OutboxEvent.created_at)))
+    for extra in queued[1:]:
+        extra.status, extra.finished_at = "PROCESSED", now()
+    await db.flush()
 
     claim = await claim_event(db)
     assert claim
@@ -81,4 +91,22 @@ async def test_maintenance_jobs_and_outbox_retry_are_durable(
     assert claimed.status == "PROCESSING"
     await finish_event(db, event_id, lock_token, False)
     await db.refresh(claimed)
-    assert claimed.status == "PENDING" and claimed.available_at > now()
+    assert claimed.status == "PENDING"
+    assert (
+        RETRY_SECONDS[0] - 1 <= (claimed.available_at - now()).total_seconds() <= RETRY_SECONDS[0]
+    )
+    for delay in RETRY_SECONDS[1:]:
+        claimed.available_at = now() - timedelta(seconds=1)
+        await db.flush()
+        next_claim = await claim_event(db)
+        assert next_claim
+        await finish_event(db, *next_claim, False)
+        await db.refresh(claimed)
+        assert delay - 1 <= (claimed.available_at - now()).total_seconds() <= delay
+    claimed.available_at = now() - timedelta(seconds=1)
+    await db.flush()
+    final_claim = await claim_event(db)
+    assert final_claim
+    await finish_event(db, *final_claim, False)
+    await db.refresh(claimed)
+    assert claimed.status == "DEAD" and claimed.finished_at

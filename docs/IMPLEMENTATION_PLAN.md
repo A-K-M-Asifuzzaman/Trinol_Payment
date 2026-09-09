@@ -20,7 +20,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 9E | Reconciliation operator UI | Validated with secure server-side session proxy |
 | 10 | Canonical payments, immutable ledger, concurrency | Validated |
 | 11 | Transactional outbox and worker | Validated |
-| 12 | Signed webhooks, retry, rotation, debugger | Pending |
+| 12 | Signed webhooks, retry, rotation, debugger | Validated |
 | 13 | Dashboard, reconciliation, devices | Pending |
 | 14 | Scoped API keys, test/live simulator, API logs | Pending |
 | 15 | SDK, merchant examples, documentation | Pending |
@@ -49,7 +49,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 55 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 57 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -76,11 +76,11 @@ heartbeat. Test checkout fixes sender/receiver and moves orders to AWAITING_PAYM
 Live checkout remains gated until authorized provider parsing is validated on a
 physical device.
 Verification reservations, single-use confirmation, canonical payment records,
-ledger entries, normalized outbox rows and scoped API keys are implemented. Outbox
-delivery, webhooks and the dashboard remain unimplemented. Android test
+ledger entries, normalized outbox rows, signed webhook delivery and scoped API keys
+are implemented. The dashboard remains unimplemented. Android test
 pairing, parsers and encrypted offline queue, plus signed ingestion and canonical
 deduplication, deterministic matching and safe outbox claiming are validated. Next
-is signed webhook delivery and retries. Production SMTP configuration remains a
+is the operations dashboard. Production SMTP configuration remains a
 deployment input.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
@@ -119,4 +119,9 @@ deployment input.
 - Outbox worker: due events use lock-skipping leases, unique claim fencing, bounded
   exponential retry and a dead-letter state. Bounded maintenance batches persist
   order expiry and device offline/recovery events atomically. The Compose worker
-  runs maintenance now; Phase 12 attaches signed webhook delivery to event claims.
+  runs maintenance and signed webhook delivery from the same durable queue.
+- Webhooks: public HTTPS endpoints receive deterministic privacy-minimized bodies
+  signed over exact bytes. Per-attempt IDs, fixed retry intervals, dead letters,
+  endpoint/application isolation, encrypted one-time secrets, rotation, disable,
+  delivery history and targeted redelivery are validated. Payment state remains
+  unchanged when delivery fails.

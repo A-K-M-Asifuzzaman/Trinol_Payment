@@ -28,6 +28,7 @@ from payflux.payments import router as payment_router
 from payflux.receivers import router as receiver_router
 from payflux.recovery import router as recovery_router
 from payflux.transactions import router as transaction_router
+from payflux.webhooks import router as webhook_router
 
 log = structlog.get_logger()
 
@@ -51,6 +52,7 @@ app.include_router(device_router)
 app.include_router(transaction_router)
 app.include_router(consumption_router)
 app.include_router(matching_router)
+app.include_router(webhook_router)
 app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,

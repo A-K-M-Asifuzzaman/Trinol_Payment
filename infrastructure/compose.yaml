@@ -18,8 +18,8 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       PAYFLUX_DATABASE_URL: postgresql+asyncpg://payflux:payflux@db:5432/payflux
-      PAYFLUX_JWT_SECRET: ${PAYFLUX_JWT_SECRET:-}
       PAYFLUX_DATA_ENCRYPTION_KEY: ${PAYFLUX_DATA_ENCRYPTION_KEY:-}
+      PAYFLUX_JWT_SECRET: ${PAYFLUX_JWT_SECRET:-}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db:
@@ -31,6 +31,7 @@ services:
     command: [".venv/bin/python", "-m", "payflux.outbox_worker"]
     environment:
       PAYFLUX_DATABASE_URL: postgresql+asyncpg://payflux:payflux@db:5432/payflux
+      PAYFLUX_DATA_ENCRYPTION_KEY: ${PAYFLUX_DATA_ENCRYPTION_KEY:-}
     depends_on:
       db:
         condition: service_healthy
