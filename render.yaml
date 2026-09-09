@@ -7,20 +7,8 @@ services:
     branch: main
     autoDeployTrigger: checksPass
     buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run alembic upgrade head && uv run uvicorn payflux.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    startCommand: uv run alembic upgrade head && sh -c 'uv run python -m payflux.worker & worker=$!; trap "kill $worker" EXIT INT TERM; uv run uvicorn payflux.main:app --host 0.0.0.0 --port $PORT --no-access-log'
     healthCheckPath: /ready
-    envVars:
-      - fromGroup: trinol-payment-runtime
-
-  - type: worker
-    name: trinol-payment-worker
-    runtime: python
-    plan: free
-    region: singapore
-    branch: main
-    autoDeployTrigger: checksPass
-    buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run python -m payflux.worker
     envVars:
       - fromGroup: trinol-payment-runtime
 

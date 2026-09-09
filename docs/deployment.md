@@ -27,15 +27,16 @@ silently deleting observation audit records.
 
 ## Render Blueprint
 
-`render.yaml` provisions a Singapore-region API, combined outbox/email worker and
-web service from `main`, backed by a Neon PostgreSQL database in Singapore. Before
+`render.yaml` provisions a Singapore-region API and web service from `main`, backed
+by a Neon PostgreSQL database in Singapore. The showcase API instance also runs the
+combined outbox/email worker because Render does not offer free worker services. Before
 applying it, generate a Fernet key with the command in
 `.env.example`, then fill every `sync: false` value. Set API/web URLs to their final
 HTTPS Render or custom-domain URLs and set CORS to a JSON list containing only the
 web origin. Use real STARTTLS SMTP credentials.
 
-The committed Blueprint combines both consumers in one process to fit the free
-showcase resource quota. Split them into separate worker services before live traffic.
+The committed Blueprint combines the API and both consumers in one instance to fit
+the free showcase plan. Split them into separate services before live traffic.
 Before live traffic, select paid service and PostgreSQL plans that meet the approved uptime,
 backup, point-in-time recovery and capacity targets; free PostgreSQL is temporary.
 The free API instance migrates before starting Uvicorn. When upgrading to a paid
