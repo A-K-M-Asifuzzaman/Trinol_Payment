@@ -36,6 +36,9 @@ web origin. Use real STARTTLS SMTP credentials.
 The committed Blueprint uses free plans for a disposable release candidate. Before
 live traffic, select paid service and PostgreSQL plans that meet the approved uptime,
 backup, point-in-time recovery and capacity targets; free PostgreSQL is temporary.
+The free API instance migrates before starting Uvicorn. When upgrading to a paid
+service, move `alembic upgrade head` to Render's pre-deploy command so a failed
+migration cannot replace the serving release.
 
 After the first deployment, run:
 

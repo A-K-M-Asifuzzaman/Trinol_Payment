@@ -7,8 +7,7 @@ services:
     branch: main
     autoDeployTrigger: checksPass
     buildCommand: pip install uv && uv sync --frozen --no-dev
-    preDeployCommand: uv run alembic upgrade head
-    startCommand: uv run uvicorn payflux.main:app --host 0.0.0.0 --port $PORT --no-access-log
+    startCommand: uv run alembic upgrade head && uv run uvicorn payflux.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /ready
     envVars:
       - key: PAYFLUX_DATABASE_URL
