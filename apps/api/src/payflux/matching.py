@@ -34,6 +34,7 @@ class CaseOutput(BaseModel):
     application_id: UUID | None
     transaction_id: UUID
     order_id: UUID | None
+    payment_id: UUID | None
     decision: str
     status: str
     score: int
@@ -144,7 +145,7 @@ async def reconcile_transaction(
             transaction.id,
             f"auto:{transaction.id}",
         )
-        await consume_transaction(
+        payment = await consume_transaction(
             db,
             transaction.organization_id,
             order.application_id,
@@ -162,6 +163,7 @@ async def reconcile_transaction(
             application_id=order.application_id,
             transaction_id=transaction.id,
             order_id=order.id,
+            payment_id=payment.id,
             decision="AUTO_MATCH",
             status="RESOLVED",
             score=100,
@@ -328,6 +330,7 @@ async def manual_match(
     )
     case.application_id = order.application_id
     case.order_id = order.id
+    case.payment_id = payment.id
     case.status = "RESOLVED"
     case.score = 100
     case.reason_codes = case.reason_codes + ["MANUAL_REVIEW_APPROVED"]

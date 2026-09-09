@@ -24,3 +24,8 @@ Database uniqueness and row locks enforce one payment per provider transaction a
 one currently confirmed payment per order. PostgreSQL race tests cover parallel
 verification, parallel confirmation, and automatic-matcher versus public API
 consumption.
+
+The operator workspace is available at `/reconciliation`. It discovers only the
+signed-in user's organizations and sends reconciliation actions through the Next.js
+server proxy. Access and refresh tokens remain in HttpOnly, SameSite cookies; the
+proxy validates request origins, action names, UUID paths, and request body size.

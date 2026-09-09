@@ -96,6 +96,16 @@ async def test_order_idempotency_and_cancellation(client: AsyncClient) -> None:
     assert again.json() == cancel.json()
 
 
+async def test_user_lists_only_their_organizations(client: AsyncClient) -> None:
+    owner, org, _ = await setup_order(client)
+    other, _, other_org = await register(client)
+    listed = await client.get("/api/v1/organizations", headers=auth(owner))
+    assert listed.status_code == 200
+    assert listed.json() == [{"id": org, "name": "Test shop", "role": "owner"}]
+    assert other_org not in listed.text
+    assert org not in (await client.get("/api/v1/organizations", headers=auth(other))).text
+
+
 async def test_order_input_and_tenant_database_constraint(
     client: AsyncClient, db: AsyncSession
 ) -> None:

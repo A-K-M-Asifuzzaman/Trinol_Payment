@@ -16,8 +16,8 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 9A | Reference-aware normalization and lookup | Validated with tenant and collision tests |
 | 9B | Shared verify/reserve/confirm consumption service | Validated; API-key scoped and atomically persisted |
 | 9C | PostgreSQL reservation and consumption race tests | Validated with independent database connections |
-| 9D | Deterministic matching, manual review, unmatched | Backend validated; operator UI pending |
-| 9E | Reconciliation operator UI | Pending |
+| 9D | Deterministic matching, manual review, unmatched | Validated |
+| 9E | Reconciliation operator UI | Validated with secure server-side session proxy |
 | 10 | Canonical payments, immutable ledger, concurrency | Pending |
 | 11 | Transactional outbox and worker | Pending |
 | 12 | Signed webhooks, retry, rotation, debugger | Pending |
@@ -49,7 +49,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 51 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 52 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -107,4 +107,8 @@ deployment input.
   Contradictory, ambiguous, late and unmatched evidence remains visible in a
   reconciliation case. Manual match, annotation, unrelated resolution, reversal,
   tenant denial and internal-vs-public consumption races are covered. Backend total:
-  51 tests; the reconciliation operator screen is the next increment.
+  52 tests, including tenant-scoped organization discovery.
+- Reconciliation UI: operator credentials are exchanged server-side for HttpOnly
+  access and refresh cookies. The responsive queue supports organization and state
+  filters, case evidence, candidate selection, manual matching, notes, unrelated
+  resolution and reversal without exposing bearer tokens to browser JavaScript.

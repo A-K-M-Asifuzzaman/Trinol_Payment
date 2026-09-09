@@ -3,16 +3,35 @@ from datetime import timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from payflux.auth import DB, Actor, digest
-from payflux.models import Application, AuditLog, Invitation, Member, now
+from payflux.models import Application, AuditLog, Invitation, Member, Organization, now
 from payflux.permissions import require_capability
 from payflux.schemas import ApplicationInput, ApplicationOutput, InviteAccept, InviteInput
 from payflux.tenancy import application, create_application, membership
 
 router = APIRouter(prefix="/api/v1", tags=["Organizations"])
+
+
+class OrganizationOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    name: str
+    role: str
+
+
+@router.get("/organizations", response_model=list[OrganizationOutput])
+async def list_organizations(user: Actor, db: DB) -> list[dict[str, object]]:
+    rows = await db.execute(
+        select(Organization.id, Organization.name, Member.role)
+        .join(Member, Member.organization_id == Organization.id)
+        .where(Member.user_id == user.id)
+        .order_by(Organization.created_at, Organization.id)
+    )
+    return [dict(row._mapping) for row in rows]
 
 
 @router.post(

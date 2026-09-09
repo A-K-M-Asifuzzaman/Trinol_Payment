@@ -30,6 +30,7 @@ def upgrade():
         sa.Column("application_id", sa.Uuid(), nullable=True),
         sa.Column("transaction_id", sa.Uuid(), nullable=False),
         sa.Column("order_id", sa.Uuid(), nullable=True),
+        sa.Column("payment_id", sa.Uuid(), nullable=True),
         sa.Column("decision", sa.String(length=20), nullable=False),
         sa.Column("status", sa.String(length=12), nullable=False),
         sa.Column("score", sa.Integer(), nullable=False),
@@ -52,6 +53,9 @@ def upgrade():
             ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
         ),
         sa.ForeignKeyConstraint(
+            ["organization_id", "payment_id"], ["payments.organization_id", "payments.id"]
+        ),
+        sa.ForeignKeyConstraint(
             ["organization_id", "transaction_id"],
             ["incoming_transactions.organization_id", "incoming_transactions.id"],
         ),
@@ -60,13 +64,31 @@ def upgrade():
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("transaction_id"),
     )
-    for column in ["application_id", "order_id", "organization_id", "status", "transaction_id"]:
+    for column in [
+        "application_id",
+        "order_id",
+        "organization_id",
+        "payment_id",
+        "status",
+        "transaction_id",
+    ]:
         op.create_index(f"ix_reconciliation_cases_{column}", "reconciliation_cases", [column])
 
 
 def downgrade():
-    for column in ["transaction_id", "status", "organization_id", "order_id", "application_id"]:
-        op.drop_index(f"ix_reconciliation_cases_{column}", table_name="reconciliation_cases")
+    for column in [
+        "transaction_id",
+        "status",
+        "payment_id",
+        "organization_id",
+        "order_id",
+        "application_id",
+    ]:
+        op.drop_index(
+            f"ix_reconciliation_cases_{column}",
+            table_name="reconciliation_cases",
+            if_exists=True,
+        )
     op.drop_table("reconciliation_cases")
     op.create_unique_constraint(
         "payment_matches_order_id_key", "payment_matches", ["order_id"]

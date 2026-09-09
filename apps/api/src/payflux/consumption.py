@@ -352,6 +352,7 @@ async def consume_transaction(
     if case:
         case.application_id = application_id
         case.order_id = order.id if order else None
+        case.payment_id = payment.id
         case.status = "RESOLVED"
         case.reason_codes = case.reason_codes + [f"{method}_CONFIRMED"]
         case.resolved_at = now()

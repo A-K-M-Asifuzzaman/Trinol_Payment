@@ -513,6 +513,9 @@ class ReconciliationCase(Identity, Base):
         ForeignKeyConstraint(
             ["organization_id", "order_id"], ["orders.organization_id", "orders.id"]
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "payment_id"], ["payments.organization_id", "payments.id"]
+        ),
         CheckConstraint("decision IN ('AUTO_MATCH','MANUAL_REVIEW','NO_MATCH','REJECTED')"),
         CheckConstraint("status IN ('OPEN','RESOLVED')"),
         CheckConstraint("score BETWEEN 0 AND 100"),
@@ -522,6 +525,7 @@ class ReconciliationCase(Identity, Base):
     application_id: Mapped[UUID | None] = mapped_column(index=True)
     transaction_id: Mapped[UUID] = mapped_column(index=True)
     order_id: Mapped[UUID | None] = mapped_column(index=True)
+    payment_id: Mapped[UUID | None] = mapped_column(index=True)
     decision: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(12), default="OPEN", index=True)
     score: Mapped[int]
