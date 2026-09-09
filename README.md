@@ -5,6 +5,7 @@ platform built around authorized Android device transaction signals. It includes
 FastAPI/PostgreSQL API, Next.js checkout and operations dashboard, an Android
 companion, deterministic matching, immutable payment history, signed webhooks, a
 test simulator and the server-side `@payflux/sdk`.
+Merchant integrations include PHP, Laravel, WordPress, and WooCommerce packages.
 
 See [local setup](docs/development.md), [phase status](docs/IMPLEMENTATION_PLAN.md),
 [developer API](docs/developer-api.md), [SDK examples](examples/README.md) and

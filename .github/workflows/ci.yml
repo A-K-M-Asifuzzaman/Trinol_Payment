@@ -64,6 +64,18 @@ jobs:
           name: android-debug
           path: apps/android/app/build/outputs/apk/debug/*.apk
 
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - run: composer validate --strict packages/sdk-php/composer.json
+      - run: composer validate --strict integrations/laravel/composer.json
+      - run: find packages/sdk-php integrations examples/php -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php -d zend.assertions=1 -d assert.exception=1 packages/sdk-php/tests/run.php
+
   secrets:
     runs-on: ubuntu-latest
     steps:

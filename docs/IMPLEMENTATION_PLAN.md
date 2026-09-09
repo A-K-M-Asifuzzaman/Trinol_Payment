@@ -24,7 +24,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 13 | Dashboard, reconciliation, devices | Validated |
 | 14 | Scoped API keys, test/live simulator, API logs | Validated |
 | 15 | SDK, merchant examples, documentation | Validated |
-| 15A/B | P1 WordPress/WooCommerce, Laravel/PHP integrations | Pending |
+| 15A/B | P1 WordPress/WooCommerce, Laravel/PHP integrations | Implemented; CI validation pending |
 | 16 | Analytics and exports | Validated |
 | 17 | Security, privacy, load hardening | Validated; capacity run awaits deployment environment |
 | 18 | Deployment and go-live verification | Pending |
@@ -143,6 +143,11 @@ inputs.
   verification. Node, Python, webhook-receiver and Next.js examples keep keys on the
   server and fulfill only from verified events. SDK tests, example typechecks and
   both Next.js production builds pass.
+- P1 integrations: the PHP 8.1 SDK provides hosted-order calls and exact-body
+  webhook verification. The generic WordPress plugin adds server-side checkout and
+  deduplicated webhook actions; WooCommerce fulfills only from the verified event;
+  Laravel supplies the same client through its service container. Compatibility,
+  configuration, test-mode and uninstall behavior are documented with PHP CI gates.
 - Analytics: bounded environment-scoped windows report conversion, review,
   unmatched, confirmation-time, provider, receiver, webhook and current device
   health measures. The finance CSV is capped at 10,000 rows and contains no sender
