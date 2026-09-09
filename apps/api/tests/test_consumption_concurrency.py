@@ -31,7 +31,7 @@ from payflux.models import (
     now,
 )
 from payflux.transactions import TransactionLookup
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -253,6 +253,12 @@ async def test_parallel_reserve_and_confirm_have_one_winner() -> None:
             assert order and order.status == "CONFIRMED"
     finally:
         async with factory() as db:
+            await db.execute(
+                text(
+                    "ALTER TABLE ledger_entries DISABLE TRIGGER "
+                    "ledger_entries_no_update_delete"
+                )
+            )
             for model in [
                 PaymentMatch,
                 LedgerEntry,
@@ -269,6 +275,12 @@ async def test_parallel_reserve_and_confirm_have_one_winner() -> None:
                 Application,
             ]:
                 await db.execute(delete(model).where(model.organization_id == org_id))
+            await db.execute(
+                text(
+                    "ALTER TABLE ledger_entries ENABLE TRIGGER "
+                    "ledger_entries_no_update_delete"
+                )
+            )
             await db.execute(delete(Organization).where(Organization.id == org_id))
             await db.execute(delete(User).where(User.id == user_id))
             await db.commit()

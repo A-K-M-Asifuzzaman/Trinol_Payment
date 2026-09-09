@@ -18,7 +18,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 9C | PostgreSQL reservation and consumption race tests | Validated with independent database connections |
 | 9D | Deterministic matching, manual review, unmatched | Validated |
 | 9E | Reconciliation operator UI | Validated with secure server-side session proxy |
-| 10 | Canonical payments, immutable ledger, concurrency | Pending |
+| 10 | Canonical payments, immutable ledger, concurrency | Validated |
 | 11 | Transactional outbox and worker | Pending |
 | 12 | Signed webhooks, retry, rotation, debugger | Pending |
 | 13 | Dashboard, reconciliation, devices | Pending |
@@ -49,7 +49,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 52 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 54 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -112,3 +112,7 @@ deployment input.
   access and refresh cookies. The responsive queue supports organization and state
   filters, case evidence, candidate selection, manual matching, notes, unrelated
   resolution and reversal without exposing bearer tokens to browser JavaScript.
+- Payments and ledger: tenant/application-scoped payment list and detail APIs expose
+  canonical payment data, match reasons and the ordered ledger timeline. PostgreSQL
+  rejects ledger updates, deletes and truncation. Existing independent-connection
+  races prove one payment per transaction and one current payment per order.

@@ -24,6 +24,7 @@ from payflux.devices import router as device_router
 from payflux.matching import router as matching_router
 from payflux.orders import router as order_router
 from payflux.organizations import router as organization_router
+from payflux.payments import router as payment_router
 from payflux.receivers import router as receiver_router
 from payflux.recovery import router as recovery_router
 from payflux.transactions import router as transaction_router
@@ -44,6 +45,7 @@ app.include_router(recovery_router)
 app.include_router(organization_router)
 app.include_router(receiver_router)
 app.include_router(order_router)
+app.include_router(payment_router)
 app.include_router(checkout_router)
 app.include_router(device_router)
 app.include_router(transaction_router)

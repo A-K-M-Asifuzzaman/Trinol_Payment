@@ -22,8 +22,9 @@ hashed short-lived token; a partial unique index permits one active reservation.
 
 Confirmation creates a single payment per transaction and per order. Payment match,
 ledger, audit, usage and normalized outbox rows share the same database transaction.
-Append-only database enforcement arrives with the ledger hardening phase; current
-audit and ledger storage must not be described as tamper-proof.
+PostgreSQL triggers reject updates, deletes and truncation of ledger entries. Normal
+application roles therefore have an append-only payment history; database owners
+retain the operational ability to change schema and disable triggers.
 
 Reconciliation cases provide one durable decision record per canonical transaction,
 including reason codes, conflicts, candidate orders, operator notes and resolution.

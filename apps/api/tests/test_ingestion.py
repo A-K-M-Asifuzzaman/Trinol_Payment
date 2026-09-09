@@ -163,7 +163,7 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
     from payflux.privacy import encrypt, phone_fingerprint
     from payflux.transactions import ObservationInput, ingest
     from pydantic import SecretStr
-    from sqlalchemy import delete
+    from sqlalchemy import delete, text
     from sqlalchemy.engine import make_url
     from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -244,6 +244,12 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
             )
     finally:
         async with factory() as db:
+            await db.execute(
+                text(
+                    "ALTER TABLE ledger_entries DISABLE TRIGGER "
+                    "ledger_entries_no_update_delete"
+                )
+            )
             for model in [
                 RiskEvent,
                 LedgerEntry,
@@ -255,6 +261,12 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
                 ReceiverAccount,
             ]:
                 await db.execute(delete(model).where(model.organization_id == org_id))
+            await db.execute(
+                text(
+                    "ALTER TABLE ledger_entries ENABLE TRIGGER "
+                    "ledger_entries_no_update_delete"
+                )
+            )
             await db.execute(delete(Organization).where(Organization.id == org_id))
             await db.commit()
         await engine.dispose()
