@@ -209,6 +209,7 @@ class Device(Identity, Base):
     queue_depth: Mapped[int] = mapped_column(default=0)
     background_ready: Mapped[bool] = mapped_column(default=False)
     parser_version: Mapped[str | None] = mapped_column(String(40))
+    offline_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class DeviceReceiver(Base):
@@ -471,6 +472,7 @@ class OutboxEvent(Identity, Base):
             ["organization_id", "application_id"],
             ["applications.organization_id", "applications.id"],
         ),
+        CheckConstraint("status IN ('PENDING','PROCESSING','PROCESSED','DEAD')"),
     )
     organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
     application_id: Mapped[UUID] = mapped_column(index=True)
@@ -482,6 +484,8 @@ class OutboxEvent(Identity, Base):
     attempts: Mapped[int] = mapped_column(default=0)
     available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    lock_token: Mapped[UUID | None]
 
 
 class UsageEvent(Identity, Base):

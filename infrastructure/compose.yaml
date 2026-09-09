@@ -24,5 +24,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  worker:
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    command: [".venv/bin/python", "-m", "payflux.outbox_worker"]
+    environment:
+      PAYFLUX_DATABASE_URL: postgresql+asyncpg://payflux:payflux@db:5432/payflux
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   postgres:

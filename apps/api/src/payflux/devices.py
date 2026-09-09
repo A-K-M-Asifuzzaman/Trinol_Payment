@@ -4,7 +4,7 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes, serialization
@@ -17,11 +17,13 @@ from sqlalchemy.exc import IntegrityError
 from payflux.auth import DB, Actor, digest, limit_requests
 from payflux.config import settings
 from payflux.models import (
+    Application,
     AuditLog,
     Device,
     DeviceNonce,
     DevicePairing,
     DeviceReceiver,
+    OutboxEvent,
     ReceiverAccount,
     now,
 )
@@ -300,11 +302,30 @@ async def authenticate_device(
 async def heartbeat(
     data: Heartbeat, device: Annotated[Device, Depends(authenticate_device)], db: DB
 ) -> dict[str, object]:
+    recovered = data.background_ready and device.offline_notified_at is not None
     device.last_seen_at = now()
     device.queue_depth = data.queue_depth
     device.background_ready = data.background_ready
     device.parser_version = data.parser_version
     device.app_version = data.app_version
+    if recovered:
+        device.offline_notified_at = None
+        applications = await db.scalars(
+            select(Application.id).where(Application.organization_id == device.organization_id)
+        )
+        for application_id in applications:
+            event_id = uuid4()
+            db.add(
+                OutboxEvent(
+                    id=event_id,
+                    organization_id=device.organization_id,
+                    application_id=application_id,
+                    event_type="device.recovered",
+                    aggregate_type="device",
+                    aggregate_id=device.id,
+                    payload={"event_id": str(event_id), "device_id": str(device.id)},
+                )
+            )
     if data.background_ready:
         receivers = await db.scalars(
             select(ReceiverAccount)
