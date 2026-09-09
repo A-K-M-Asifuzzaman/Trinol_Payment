@@ -26,7 +26,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 15 | SDK, merchant examples, documentation | Validated |
 | 15A/B | P1 WordPress/WooCommerce, Laravel/PHP integrations | Pending |
 | 16 | Analytics and exports | Validated |
-| 17 | Security, privacy, load hardening | Pending |
+| 17 | Security, privacy, load hardening | Validated; capacity run awaits deployment environment |
 | 18 | Deployment and go-live verification | Pending |
 
 ## Initial inspection
@@ -49,7 +49,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 70 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 72 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -80,8 +80,8 @@ ledger entries, normalized outbox rows, signed webhook delivery and scoped API k
 and the operations dashboard are implemented. Android test
 pairing, parsers and encrypted offline queue, plus signed ingestion and canonical
 deduplication, deterministic matching and safe outbox claiming are validated. Next
-is security, privacy and load hardening. Production SMTP remains a
-deployment input.
+is deployment and go-live verification. Production credentials remain deployment
+inputs.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
   whitespace, session revocation, encrypted queue, retry and payload erasure checked.
@@ -147,3 +147,10 @@ deployment input.
   unmatched, confirmation-time, provider, receiver, webhook and current device
   health measures. The finance CSV is capped at 10,000 rows and contains no sender
   or secret material. PostgreSQL tests cover tenant and environment isolation.
+- Hardening: production configuration rejects placeholder database credentials,
+  malformed authentication/encryption keys, non-HTTPS public/CORS origins and SMTP
+  without STARTTLS. Database-backed limits cover auth, checkout, devices, API keys
+  and reconciliation actions. Encrypted observation payloads are erased in bounded
+  retention batches without deleting canonical audit facts. Dependency, secret-scan
+  and Android gates run in CI; the k6 plan covers 100 organizations, 1,000 active
+  checkouts, ingestion bursts and optional delivery checks in a disposable target.

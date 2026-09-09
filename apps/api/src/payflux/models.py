@@ -331,7 +331,7 @@ class TransactionObservation(Identity, Base):
     device_id: Mapped[UUID]
     event_id: Mapped[UUID]
     request_hash: Mapped[str] = mapped_column(String(64))
-    normalized_encrypted: Mapped[str]
+    normalized_encrypted: Mapped[str | None]
     outcome: Mapped[str] = mapped_column(String(24))
 
 

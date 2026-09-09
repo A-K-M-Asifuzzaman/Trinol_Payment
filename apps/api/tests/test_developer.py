@@ -2,6 +2,7 @@ from uuid import uuid4
 
 import pytest
 from httpx import AsyncClient
+from payflux.config import settings
 from payflux.models import ApiRequestLog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -177,3 +178,16 @@ async def test_simulator_starts_test_order_without_physical_device(client: Async
     )
     assert response.status_code == 200, response.text
     assert response.json()["reconciliation"]["decision"] == "AUTO_MATCH"
+
+
+async def test_api_key_rate_limit_is_per_key(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner, _, _, _, order_path, _ = await setup(client)
+    secret, _ = await create_key(client, owner, order_path, ["orders.read"])
+    monkeypatch.setattr(settings, "api_attempts_per_minute", 1)
+    headers = {"Authorization": f"Bearer {secret}"}
+    assert (await client.get("/api/v1/orders", headers=headers)).status_code == 200
+    limited = await client.get("/api/v1/orders", headers=headers)
+    assert limited.status_code == 429
+    assert limited.json()["error"]["code"] == "RATE_LIMITED"

@@ -43,10 +43,17 @@ async def auth_limit(request: Request, db: DB) -> None:
     await limit_requests(request, db, "auth", settings.auth_attempts_per_minute)
 
 
-async def limit_requests(request: Request, db: AsyncSession, namespace: str, maximum: int) -> None:
+async def limit_requests(
+    request: Request,
+    db: AsyncSession,
+    namespace: str,
+    maximum: int,
+    identity: str | None = None,
+) -> None:
     bucket = int(time.time()) // 60
     # ponytail: direct-peer limit; use verified proxy identities before multi-merchant scale.
-    key = digest(f"{namespace}:{request.client.host if request.client else 'unknown'}")
+    peer = request.client.host if request.client else "unknown"
+    key = digest(f"{namespace}:{identity or peer}")
     statement = insert(RateLimit).values(key=key, bucket=bucket, attempts=1)
     count = await db.scalar(
         statement.on_conflict_do_update(

@@ -2,18 +2,28 @@ from datetime import timedelta
 from uuid import UUID, uuid4
 
 from httpx import AsyncClient
-from payflux.models import Device, LedgerEntry, Order, OutboxEvent, now
+from payflux.models import (
+    Device,
+    DeviceReceiver,
+    LedgerEntry,
+    Order,
+    OutboxEvent,
+    TransactionObservation,
+    now,
+)
 from payflux.outbox_worker import (
     RETRY_SECONDS,
     claim_event,
     expire_orders,
     finish_event,
     mark_offline_devices,
+    redact_observations,
 )
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_auth import auth
 from test_checkout_devices import setup, signed_heartbeat
+from test_ingestion import observation, send
 
 
 async def test_maintenance_jobs_and_outbox_retry_are_durable(
@@ -47,6 +57,19 @@ async def test_maintenance_jobs_and_outbox_retry_are_durable(
             headers=heartbeat_headers,
         )
     ).status_code == 200
+    receiver_id = await db.scalar(
+        select(DeviceReceiver.receiver_id).where(DeviceReceiver.device_id == UUID(device_id))
+    )
+    assert receiver_id
+    ingested = await send(client, key, device_id, observation(str(receiver_id)))
+    assert ingested.status_code == 200
+    saved_observation = await db.scalar(select(TransactionObservation))
+    assert saved_observation and saved_observation.normalized_encrypted
+    saved_observation.created_at = now() - timedelta(days=31)
+    await db.flush()
+    assert await redact_observations(db) == 1
+    await db.refresh(saved_observation)
+    assert saved_observation.normalized_encrypted is None
     device = await db.get(Device, UUID(device_id))
     assert device
     device.last_seen_at = now() - timedelta(minutes=10)

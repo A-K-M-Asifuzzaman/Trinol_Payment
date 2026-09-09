@@ -7,6 +7,7 @@ async def test_health_and_safe_errors() -> None:
         response = await client.get("/health")
         assert response.json() == {"status": "ok"}
         assert response.headers["X-Content-Type-Options"] == "nosniff"
+        assert response.headers["Permissions-Policy"] == "camera=(), microphone=(), geolocation=()"
         missing = await client.get("/missing?secret=never-echo")
         assert missing.status_code == 404
         assert missing.json()["error"]["request_id"] == missing.headers["X-Request-ID"]

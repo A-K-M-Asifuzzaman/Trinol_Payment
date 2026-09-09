@@ -2,12 +2,13 @@ from datetime import timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from payflux.auth import DB, Actor
+from payflux.auth import DB, Actor, limit_requests
+from payflux.config import settings
 from payflux.consumption import ConfirmInput, consume_transaction, reserve_transaction
 from payflux.models import (
     Application,
@@ -25,7 +26,16 @@ from payflux.permissions import require_capability
 from payflux.schemas import Input
 from payflux.tenancy import membership
 
-router = APIRouter(prefix="/api/v1/organizations/{organization_id}", tags=["Reconciliation"])
+
+async def operator_limit(request: Request, db: DB) -> None:
+    await limit_requests(request, db, "operator", settings.operator_attempts_per_minute)
+
+
+router = APIRouter(
+    prefix="/api/v1/organizations/{organization_id}",
+    tags=["Reconciliation"],
+    dependencies=[Depends(operator_limit)],
+)
 
 
 class CaseOutput(BaseModel):

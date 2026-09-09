@@ -84,3 +84,11 @@ stored as an explainable reconciliation case. Manual approval may resolve amount
 sender contradictions but never tenant, environment, receiver, single-transaction,
 or single-current-payment invariants. Reversal preserves payment and ledger history,
 rejects the used transaction, and releases only the order for another payment.
+
+## Production hardening
+
+Use PostgreSQL counters for limits so multiple API instances share enforcement.
+Keep direct-peer identity until the deployment has an explicit trusted-proxy policy.
+Erase encrypted observation payloads in bounded worker batches after 30 days while
+retaining canonical transaction, deduplication and audit facts. Abort a schema
+downgrade after erasure because the removed value cannot be reconstructed safely.

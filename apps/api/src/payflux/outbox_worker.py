@@ -5,7 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from payflux.config import settings
@@ -17,12 +17,36 @@ from payflux.models import (
     LedgerEntry,
     Order,
     OutboxEvent,
+    TransactionObservation,
     now,
 )
 
 Handler = Callable[[AsyncSession, OutboxEvent], Awaitable[None]]
 TERMINAL_ORDERS = {"CONFIRMED", "CANCELLED", "EXPIRED", "FAILED"}
 RETRY_SECONDS = (30, 120, 600, 1800, 7200, 28800, 86400)
+
+
+async def redact_observations(db: AsyncSession, limit: int = 100) -> int:
+    observation_ids = list(
+        await db.scalars(
+            select(TransactionObservation.id)
+            .where(
+                TransactionObservation.normalized_encrypted.is_not(None),
+                TransactionObservation.created_at
+                < now() - timedelta(days=settings.sensitive_retention_days),
+            )
+            .order_by(TransactionObservation.created_at, TransactionObservation.id)
+            .limit(limit)
+        )
+    )
+    if observation_ids:
+        await db.execute(
+            update(TransactionObservation)
+            .where(TransactionObservation.id.in_(observation_ids))
+            .values(normalized_encrypted=None)
+        )
+    await db.commit()
+    return len(observation_ids)
 
 
 async def expire_orders(db: AsyncSession, limit: int = 100) -> int:
@@ -178,11 +202,13 @@ async def main() -> None:
             expired = await expire_orders(db)
         async with session_factory() as db:
             offline = await mark_offline_devices(db)
+        async with session_factory() as db:
+            redacted = await redact_observations(db)
         try:
             delivered = await process_one(session_factory, deliver_event)
         except RuntimeError:
             delivered = True
-        if not expired and not offline and not delivered:
+        if not expired and not offline and not redacted and not delivered:
             await asyncio.sleep(5)
 
 

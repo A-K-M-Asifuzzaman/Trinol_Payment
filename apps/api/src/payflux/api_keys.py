@@ -8,7 +8,8 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from payflux.auth import DB, Actor, bearer, digest
+from payflux.auth import DB, Actor, bearer, digest, limit_requests
+from payflux.config import settings
 from payflux.models import ApiKey, ApiRequestLog, Application, AuditLog, now
 from payflux.permissions import require_capability
 from payflux.schemas import Input
@@ -75,6 +76,8 @@ async def current_api_key(
     )
     if app is None or not secret.startswith(f"pf_{app.environment}_"):
         raise HTTPException(401, "API_KEY_INVALID")
+    peer = request.client.host if request.client else "unknown"
+    await limit_requests(request, db, "api", settings.api_attempts_per_minute, f"{key.id}:{peer}")
     key.last_used_at = now()
     key.last_used_ip = request.client.host if request.client else None
     db.add(
