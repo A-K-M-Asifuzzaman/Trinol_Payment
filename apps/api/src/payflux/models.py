@@ -356,6 +356,23 @@ class ApiKey(Identity, Base):
     last_used_ip: Mapped[str | None] = mapped_column(String(64))
 
 
+class ApiRequestLog(Identity, Base):
+    __tablename__ = "api_request_logs"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "application_id"],
+            ["applications.organization_id", "applications.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    application_id: Mapped[UUID] = mapped_column(index=True)
+    api_key_id: Mapped[UUID] = mapped_column(ForeignKey("api_keys.id"), index=True)
+    request_id: Mapped[str] = mapped_column(String(64), index=True)
+    method: Mapped[str] = mapped_column(String(8))
+    path: Mapped[str] = mapped_column(String(512))
+    ip_address: Mapped[str | None] = mapped_column(String(64))
+
+
 class TransactionReservation(Identity, Base):
     __tablename__ = "transaction_reservations"
     __table_args__ = (

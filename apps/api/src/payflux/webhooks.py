@@ -89,6 +89,35 @@ class WebhookCreated(WebhookOutput):
     secret: str
 
 
+async def persist_webhook(
+    db: DB,
+    organization_id: UUID,
+    application_id: UUID,
+    data: WebhookInput,
+    actor_id: UUID | None,
+) -> WebhookCreated:
+    secret = "whsec_" + secrets.token_urlsafe(32)
+    endpoint = WebhookEndpoint(
+        organization_id=organization_id,
+        application_id=application_id,
+        url=data.url,
+        subscribed_events=sorted(data.subscribed_events),
+        secret_encrypted=encrypt(secret),
+    )
+    db.add(endpoint)
+    await db.flush()
+    db.add(
+        AuditLog(
+            organization_id=organization_id,
+            actor_id=actor_id,
+            action="webhook.created",
+            resource_id=endpoint.id,
+        )
+    )
+    await db.commit()
+    return WebhookCreated(**WebhookOutput.model_validate(endpoint).model_dump(), secret=secret)
+
+
 class DeliveryOutput(BaseModel):
     id: UUID
     delivery_id: UUID
@@ -125,26 +154,7 @@ async def create_webhook(
     member = await membership(db, user.id, organization_id)
     require_capability(member.role, "webhooks.manage")
     await application(db, member, application_id)
-    secret = "whsec_" + secrets.token_urlsafe(32)
-    endpoint = WebhookEndpoint(
-        organization_id=organization_id,
-        application_id=application_id,
-        url=data.url,
-        subscribed_events=sorted(data.subscribed_events),
-        secret_encrypted=encrypt(secret),
-    )
-    db.add(endpoint)
-    await db.flush()
-    db.add(
-        AuditLog(
-            organization_id=organization_id,
-            actor_id=user.id,
-            action="webhook.created",
-            resource_id=endpoint.id,
-        )
-    )
-    await db.commit()
-    return WebhookCreated(**WebhookOutput.model_validate(endpoint).model_dump(), secret=secret)
+    return await persist_webhook(db, organization_id, application_id, data, user.id)
 
 
 @router.get("", response_model=list[WebhookOutput])

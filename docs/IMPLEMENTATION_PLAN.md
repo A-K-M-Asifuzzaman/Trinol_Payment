@@ -22,7 +22,7 @@ Read together with MASTER_PROMPT.md. No phase is complete until its checks pass.
 | 11 | Transactional outbox and worker | Validated |
 | 12 | Signed webhooks, retry, rotation, debugger | Validated |
 | 13 | Dashboard, reconciliation, devices | Validated |
-| 14 | Scoped API keys, test/live simulator, API logs | Pending |
+| 14 | Scoped API keys, test/live simulator, API logs | Validated |
 | 15 | SDK, merchant examples, documentation | Pending |
 | 15A/B | P1 WordPress/WooCommerce, Laravel/PHP integrations | Pending |
 | 16 | Analytics and exports | Pending |
@@ -49,7 +49,7 @@ Full P0 is not yet implemented; no payment processing is available in Phase 0.
 
 ## Validation recorded
 
-- Python: Ruff, strict mypy, 58 tests passed including PostgreSQL tenant checks.
+- Python: Ruff, strict mypy, 68 tests passed including PostgreSQL tenant checks.
 - Web: ESLint, TypeScript and Next.js production build passed.
 - Docker Compose configuration validated. Local Docker daemon is stopped; Docker
   image build passed in GitHub Actions run 34191569393 on commit 7be442c.
@@ -80,7 +80,7 @@ ledger entries, normalized outbox rows, signed webhook delivery and scoped API k
 and the operations dashboard are implemented. Android test
 pairing, parsers and encrypted offline queue, plus signed ingestion and canonical
 deduplication, deterministic matching and safe outbox claiming are validated. Next
-is scoped API keys, test-mode simulation and API logs. Production SMTP remains a
+is SDKs, merchant examples and integration documentation. Production SMTP remains a
 deployment input.
 
 - Recovery increment: reset/verification purpose binding, expiry, replay, password
@@ -129,3 +129,12 @@ deployment input.
   totals, seven-day volume, provider distribution, recent masked transactions,
   device and webhook health, and the latest payment lifecycle. Desktop and 390px
   mobile production renders, dark mode, keyboard focus and empty states were checked.
+- Developer API: test/live keys are shown once, stored as digests, scoped, expiring
+  and revocable. Merchant order, payment, transaction and webhook routes inherit the
+  key's organization, application and environment. Authenticated calls write only
+  request ID, method, path and IP metadata; authorization headers, query strings and
+  bodies are never retained.
+- Simulator: all seven test scenarios enter the production normalization,
+  deduplication, risk, matching, ledger and outbox path. Live applications are
+  rejected before order lookup. Focused PostgreSQL checks cover success, wrong
+  sender, underpayment, overpayment, duplicate, delayed and unmatched outcomes.

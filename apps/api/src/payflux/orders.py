@@ -64,6 +64,54 @@ class OrderOutput(BaseModel):
         return f"{settings.public_web_url.rstrip('/')}/pay/{self.public_id}"
 
 
+async def persist_order(
+    db: DB,
+    organization_id: UUID,
+    application_id: UUID,
+    data: OrderInput,
+    idempotency_key: str,
+    actor_id: UUID | None,
+) -> Order:
+    request_hash = hashlib.sha256(
+        json.dumps(data.model_dump(mode="json"), sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    order = await db.scalar(
+        insert(Order)
+        .values(
+            organization_id=organization_id,
+            application_id=application_id,
+            idempotency_key=idempotency_key,
+            request_hash=request_hash,
+            **data.model_dump(exclude={"metadata", "expires_in_seconds"}),
+            safe_metadata=data.metadata,
+            expires_at=now() + timedelta(seconds=data.expires_in_seconds),
+        )
+        .on_conflict_do_nothing(index_elements=[Order.application_id, Order.idempotency_key])
+        .returning(Order)
+    )
+    if order is None:
+        order = await db.scalar(
+            select(Order).where(
+                Order.organization_id == organization_id,
+                Order.application_id == application_id,
+                Order.idempotency_key == idempotency_key,
+            )
+        )
+        if order is None or order.request_hash != request_hash:
+            raise HTTPException(409, "IDEMPOTENCY_CONFLICT")
+    else:
+        db.add(
+            AuditLog(
+                organization_id=organization_id,
+                actor_id=actor_id,
+                action="order.created",
+                resource_id=order.id,
+            )
+        )
+    await db.commit()
+    return order
+
+
 TRANSITIONS: dict[str, frozenset[str]] = {
     "CREATED": frozenset({"AWAITING_PAYMENT", "CANCELLED", "EXPIRED", "FAILED"}),
     "AWAITING_PAYMENT": frozenset({"CANDIDATE_FOUND", "CANCELLED", "EXPIRED", "MANUAL_REVIEW"}),
@@ -93,45 +141,7 @@ async def create_order(
     member = await membership(db, user.id, organization_id)
     require_capability(member.role, "orders.write")
     app = await application(db, member, application_id)
-    request_hash = hashlib.sha256(
-        json.dumps(data.model_dump(mode="json"), sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
-    # The unique key makes concurrent requests wait for the winning transaction's commit.
-    order = await db.scalar(
-        insert(Order)
-        .values(
-            organization_id=member.organization_id,
-            application_id=app.id,
-            idempotency_key=idempotency_key,
-            request_hash=request_hash,
-            **data.model_dump(exclude={"metadata", "expires_in_seconds"}),
-            safe_metadata=data.metadata,
-            expires_at=now() + timedelta(seconds=data.expires_in_seconds),
-        )
-        .on_conflict_do_nothing(index_elements=[Order.application_id, Order.idempotency_key])
-        .returning(Order)
-    )
-    if order is None:
-        order = await db.scalar(
-            select(Order).where(
-                Order.organization_id == member.organization_id,
-                Order.application_id == app.id,
-                Order.idempotency_key == idempotency_key,
-            )
-        )
-        if order is None or order.request_hash != request_hash:
-            raise HTTPException(409, "IDEMPOTENCY_CONFLICT")
-    else:
-        db.add(
-            AuditLog(
-                organization_id=organization_id,
-                actor_id=user.id,
-                action="order.created",
-                resource_id=order.id,
-            )
-        )
-    await db.commit()
-    return order
+    return await persist_order(db, member.organization_id, app.id, data, idempotency_key, user.id)
 
 
 @router.get("", response_model=list[OrderOutput])

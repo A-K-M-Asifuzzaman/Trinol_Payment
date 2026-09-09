@@ -3,13 +3,13 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from payflux.auth import DB, Actor, bearer, digest
-from payflux.models import ApiKey, Application, AuditLog, now
+from payflux.models import ApiKey, ApiRequestLog, Application, AuditLog, now
 from payflux.permissions import require_capability
 from payflux.schemas import Input
 from payflux.tenancy import application, membership
@@ -40,6 +40,18 @@ class ApiKeyOutput(BaseModel):
     expires_at: datetime | None
     revoked_at: datetime | None
     last_used_at: datetime | None
+    last_used_ip: str | None
+
+
+class ApiRequestLogOutput(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    api_key_id: UUID
+    request_id: str
+    method: str
+    path: str
+    ip_address: str | None
+    created_at: datetime
 
 
 async def current_api_key(
@@ -65,6 +77,18 @@ async def current_api_key(
         raise HTTPException(401, "API_KEY_INVALID")
     key.last_used_at = now()
     key.last_used_ip = request.client.host if request.client else None
+    db.add(
+        ApiRequestLog(
+            organization_id=key.organization_id,
+            application_id=key.application_id,
+            api_key_id=key.id,
+            request_id=request.state.request_id,
+            method=request.method,
+            path=request.url.path,
+            ip_address=key.last_used_ip,
+        )
+    )
+    await db.commit()
     return key
 
 
@@ -133,6 +157,33 @@ async def list_api_keys(
                 ApiKey.application_id == application_id,
             )
             .order_by(ApiKey.created_at.desc())
+        )
+    )
+
+
+@router.get(
+    "/organizations/{organization_id}/applications/{application_id}/api-logs",
+    response_model=list[ApiRequestLogOutput],
+)
+async def list_api_logs(
+    organization_id: UUID,
+    application_id: UUID,
+    user: Actor,
+    db: DB,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[ApiRequestLog]:
+    member = await membership(db, user.id, organization_id)
+    require_capability(member.role, "api_keys.manage")
+    await application(db, member, application_id)
+    return list(
+        await db.scalars(
+            select(ApiRequestLog)
+            .where(
+                ApiRequestLog.organization_id == organization_id,
+                ApiRequestLog.application_id == application_id,
+            )
+            .order_by(ApiRequestLog.created_at.desc(), ApiRequestLog.id)
+            .limit(limit)
         )
     )
 

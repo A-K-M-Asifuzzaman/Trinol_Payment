@@ -73,6 +73,7 @@ async def mark_offline_devices(db: AsyncSession, limit: int = 100) -> int:
             select(Device)
             .where(
                 Device.status == "ACTIVE",
+                Device.platform != "SIMULATOR",
                 Device.last_seen_at.is_not(None),
                 Device.last_seen_at < threshold,
                 Device.offline_notified_at.is_(None),
