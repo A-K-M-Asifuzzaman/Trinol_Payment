@@ -12,22 +12,6 @@ services:
     envVars:
       - fromGroup: trinol-payment-runtime
 
-  - type: web
-    name: trinol-payment-web
-    runtime: node
-    plan: free
-    region: singapore
-    branch: main
-    autoDeployTrigger: checksPass
-    buildCommand: npm ci && npm run build --workspace apps/web
-    startCommand: npm run start --workspace apps/web -- --hostname 0.0.0.0 --port $PORT
-    healthCheckPath: /api/health
-    envVars:
-      - key: NODE_VERSION
-        value: "22"
-      - key: PAYFLUX_API_URL
-        sync: false
-
 envVarGroups:
   - name: trinol-payment-runtime
     envVars:

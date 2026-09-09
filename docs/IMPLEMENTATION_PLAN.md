@@ -159,8 +159,8 @@ inputs.
   retention batches without deleting canonical audit facts. Dependency, secret-scan
   and Android gates run in CI; the k6 plan covers 100 organizations, 1,000 active
   checkouts, ingestion bursts and optional delivery checks in a disposable target.
-- Deployment: the published Render schema accepts the two-service Singapore showcase
-  Blueprint (API with combined workers, plus web) backed by Neon PostgreSQL. Render
+- Deployment: the published Render schema accepts the Singapore showcase API with
+  combined workers, backed by Neon PostgreSQL; Vercel hosts the Next.js web app. Render
   database URLs normalize to the async driver, deploys wait for CI, migrations run
   before API rollout, and the local public-health verifier passes against the real
   API, database readiness check and production web server. Cloud secrets, paid plan
