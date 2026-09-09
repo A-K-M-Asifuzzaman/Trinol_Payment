@@ -20,6 +20,7 @@ from payflux.models import (
     Application,
     AuditLog,
     Device,
+    DeviceHeartbeat,
     DeviceNonce,
     DevicePairing,
     DeviceReceiver,
@@ -308,6 +309,13 @@ async def heartbeat(
     device.background_ready = data.background_ready
     device.parser_version = data.parser_version
     device.app_version = data.app_version
+    db.add(
+        DeviceHeartbeat(
+            organization_id=device.organization_id,
+            device_id=device.id,
+            background_ready=data.background_ready,
+        )
+    )
     if recovered:
         device.offline_notified_at = None
         applications = await db.scalars(

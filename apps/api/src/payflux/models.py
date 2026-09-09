@@ -212,6 +212,19 @@ class Device(Identity, Base):
     offline_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class DeviceHeartbeat(Identity, Base):
+    __tablename__ = "device_heartbeats"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "device_id"], ["devices.organization_id", "devices.id"]
+        ),
+        Index("ix_device_heartbeats_organization_created_at", "organization_id", "created_at"),
+    )
+    organization_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"), index=True)
+    device_id: Mapped[UUID] = mapped_column(index=True)
+    background_ready: Mapped[bool]
+
+
 class DeviceReceiver(Base):
     __tablename__ = "device_receivers"
     __table_args__ = (
