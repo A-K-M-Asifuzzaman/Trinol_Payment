@@ -27,8 +27,9 @@ silently deleting observation audit records.
 
 ## Render Blueprint
 
-`render.yaml` provisions a Singapore-region PostgreSQL database, API, combined
-outbox/email worker and web service from `main`. Before applying it, generate a Fernet key with the command in
+`render.yaml` provisions a Singapore-region API, combined outbox/email worker and
+web service from `main`, backed by a Neon PostgreSQL database in Singapore. Before
+applying it, generate a Fernet key with the command in
 `.env.example`, then fill every `sync: false` value. Set API/web URLs to their final
 HTTPS Render or custom-domain URLs and set CORS to a JSON list containing only the
 web origin. Use real STARTTLS SMTP credentials.

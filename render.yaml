@@ -10,10 +10,6 @@ services:
     startCommand: uv run alembic upgrade head && uv run uvicorn payflux.main:app --host 0.0.0.0 --port $PORT --no-access-log
     healthCheckPath: /ready
     envVars:
-      - key: PAYFLUX_DATABASE_URL
-        fromDatabase:
-          name: trinol-payment-db
-          property: connectionString
       - fromGroup: trinol-payment-runtime
 
   - type: worker
@@ -26,10 +22,6 @@ services:
     buildCommand: pip install uv && uv sync --frozen --no-dev
     startCommand: uv run python -m payflux.worker
     envVars:
-      - key: PAYFLUX_DATABASE_URL
-        fromDatabase:
-          name: trinol-payment-db
-          property: connectionString
       - fromGroup: trinol-payment-runtime
 
   - type: web
@@ -51,6 +43,8 @@ services:
 envVarGroups:
   - name: trinol-payment-runtime
     envVars:
+      - key: PAYFLUX_DATABASE_URL
+        sync: false
       - key: PAYFLUX_ENVIRONMENT
         value: production
       - key: PAYFLUX_JWT_SECRET
@@ -75,12 +69,3 @@ envVarGroups:
         sync: false
       - key: PAYFLUX_SMTP_STARTTLS
         value: "true"
-
-databases:
-  - name: trinol-payment-db
-    plan: free
-    region: singapore
-    databaseName: trinol_payment
-    user: trinol_payment
-    postgresMajorVersion: "16"
-    ipAllowList: []
