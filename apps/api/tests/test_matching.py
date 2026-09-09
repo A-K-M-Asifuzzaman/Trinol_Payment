@@ -109,9 +109,7 @@ async def test_ambiguous_manual_match_and_reversal_are_audited(
     client: AsyncClient, db: AsyncSession
 ) -> None:
     owner, org, key, device, path, receiver = await matching_setup(client, db)
-    orders = [
-        await waiting_order(client, owner, path, reference="AMBIG-1") for _ in range(2)
-    ]
+    orders = [await waiting_order(client, owner, path, reference="AMBIG-1") for _ in range(2)]
     event = observation(receiver)
     event["payment_reference"] = "AMBIG-1"
     result = await send(client, key, device, event)

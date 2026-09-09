@@ -62,10 +62,7 @@ async def test_payment_list_detail_timeline_and_tenant_scope(
         json={"name": "Other application", "environment": "test"},
     )
     assert second_app.status_code == 201
-    other_path = (
-        f"/api/v1/organizations/{org_id}/applications/"
-        f"{second_app.json()['id']}/payments"
-    )
+    other_path = f"/api/v1/organizations/{org_id}/applications/{second_app.json()['id']}/payments"
     assert (await client.get(other_path, headers=auth(owner))).json() == []
     assert (
         await client.get(f"{other_path}/{payment['id']}", headers=auth(owner))
@@ -80,9 +77,7 @@ async def test_ledger_rows_reject_update_delete_and_truncate(
 ) -> None:
     _, _, payment, _ = await confirmed_payment(client, db)
     payment_id = UUID(payment["id"])
-    original = await db.scalar(
-        select(LedgerEntry).where(LedgerEntry.payment_id == payment_id)
-    )
+    original = await db.scalar(select(LedgerEntry).where(LedgerEntry.payment_id == payment_id))
     assert original
     for statement in (
         update(LedgerEntry).where(LedgerEntry.id == original.id).values(entry_type="CHANGED"),

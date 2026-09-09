@@ -84,9 +84,7 @@ async def reconcile_transaction(
     assert locked
     transaction = locked
     existing = await db.scalar(
-        select(ReconciliationCase).where(
-            ReconciliationCase.transaction_id == transaction.id
-        )
+        select(ReconciliationCase).where(ReconciliationCase.transaction_id == transaction.id)
     )
     if existing:
         return existing
@@ -187,8 +185,7 @@ async def reconcile_transaction(
             organization_id=transaction.organization_id,
             application_id=(
                 review_orders[0].application_id
-                if review_orders
-                and len({order.application_id for order in review_orders}) == 1
+                if review_orders and len({order.application_id for order in review_orders}) == 1
                 else None
             ),
             transaction_id=transaction.id,
@@ -250,17 +247,13 @@ async def list_cases(
 ) -> list[ReconciliationCase]:
     member = await membership(db, user.id, organization_id)
     require_capability(member.role, "payments.read")
-    query = select(ReconciliationCase).where(
-        ReconciliationCase.organization_id == organization_id
-    )
+    query = select(ReconciliationCase).where(ReconciliationCase.organization_id == organization_id)
     if status:
         query = query.where(ReconciliationCase.status == status)
     return list(await db.scalars(query.order_by(ReconciliationCase.created_at.desc())))
 
 
-async def locked_case(
-    db: AsyncSession, organization_id: UUID, case_id: UUID
-) -> ReconciliationCase:
+async def locked_case(db: AsyncSession, organization_id: UUID, case_id: UUID) -> ReconciliationCase:
     case = await db.scalar(
         select(ReconciliationCase)
         .where(

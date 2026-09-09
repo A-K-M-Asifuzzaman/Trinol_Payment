@@ -254,10 +254,7 @@ async def test_parallel_reserve_and_confirm_have_one_winner() -> None:
     finally:
         async with factory() as db:
             await db.execute(
-                text(
-                    "ALTER TABLE ledger_entries DISABLE TRIGGER "
-                    "ledger_entries_no_update_delete"
-                )
+                text("ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_no_update_delete")
             )
             for model in [
                 PaymentMatch,
@@ -276,10 +273,7 @@ async def test_parallel_reserve_and_confirm_have_one_winner() -> None:
             ]:
                 await db.execute(delete(model).where(model.organization_id == org_id))
             await db.execute(
-                text(
-                    "ALTER TABLE ledger_entries ENABLE TRIGGER "
-                    "ledger_entries_no_update_delete"
-                )
+                text("ALTER TABLE ledger_entries ENABLE TRIGGER ledger_entries_no_update_delete")
             )
             await db.execute(delete(Organization).where(Organization.id == org_id))
             await db.execute(delete(User).where(User.id == user_id))

@@ -245,10 +245,7 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
     finally:
         async with factory() as db:
             await db.execute(
-                text(
-                    "ALTER TABLE ledger_entries DISABLE TRIGGER "
-                    "ledger_entries_no_update_delete"
-                )
+                text("ALTER TABLE ledger_entries DISABLE TRIGGER ledger_entries_no_update_delete")
             )
             for model in [
                 RiskEvent,
@@ -262,10 +259,7 @@ async def test_two_device_concurrent_ingestion(monkeypatch) -> None:
             ]:
                 await db.execute(delete(model).where(model.organization_id == org_id))
             await db.execute(
-                text(
-                    "ALTER TABLE ledger_entries ENABLE TRIGGER "
-                    "ledger_entries_no_update_delete"
-                )
+                text("ALTER TABLE ledger_entries ENABLE TRIGGER ledger_entries_no_update_delete")
             )
             await db.execute(delete(Organization).where(Organization.id == org_id))
             await db.commit()

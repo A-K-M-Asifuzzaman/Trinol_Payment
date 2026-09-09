@@ -90,9 +90,7 @@ def downgrade():
             if_exists=True,
         )
     op.drop_table("reconciliation_cases")
-    op.create_unique_constraint(
-        "payment_matches_order_id_key", "payment_matches", ["order_id"]
-    )
+    op.create_unique_constraint("payment_matches_order_id_key", "payment_matches", ["order_id"])
     op.drop_index("uq_confirmed_payment_order", table_name="payments")
     op.drop_constraint("payments_status_check", "payments", type_="check")
     op.create_check_constraint("payments_status_check", "payments", "status = 'CONFIRMED'")
